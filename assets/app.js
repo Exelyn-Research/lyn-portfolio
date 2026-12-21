@@ -702,10 +702,14 @@
     return profile[base + (suffix === "Id" ? "En" : "Id")] || "";
   }
 
-  function labelText(key) {
+  function labelOverride(key) {
     var labels = state.profile && state.profile.labels;
     var value = labels && Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : "";
-    return typeof value === "string" && value ? value : t(key);
+    return typeof value === "string" && value ? value : "";
+  }
+
+  function labelText(key) {
+    return labelOverride(key) || t(key);
   }
 
   function categoryLabel(category) {
@@ -1660,8 +1664,9 @@
       var key = link.getAttribute("data-nav-section");
       var exists = document.querySelector("#" + key);
       var visible = !profile.sections || profile.sections[key] !== false;
+      var sectionLabel = key === "timeline" ? "timeline.kicker" : key + ".kicker";
       link.hidden = !visible || !exists;
-      link.textContent = labelText("nav." + key);
+      link.textContent = labelOverride("nav." + key) || labelText(sectionLabel);
     });
     var menu = document.querySelector("[data-nav]");
     if (menu) menu.setAttribute("data-has-links", String(Array.prototype.some.call(menu.children, function (child) { return !child.hidden; })));

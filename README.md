@@ -45,7 +45,7 @@ Every template supports dark and light mode, English and Bahasa Indonesia, and t
 - **Projects**: title, category, year, summary, detail, tools, cover, and a multi-image gallery. Drag thumbnails to reorder.
 - **Skills and timeline**: level 1–5, periods, organizations, details.
 - **Sections**: show or hide About, Work, Skills, History, and Contact per profile.
-- **Editing**: click any heading, paragraph, project title, category, year, or bio on the page to edit it in place. Page labels, buttons, navigation, and small UI text live under **Customize → Content → Page labels**.
+- **Editing**: click any heading, paragraph, project title, category, year, or bio on the page to edit it in place. Page labels, buttons, navigation, and small UI text live under **Customize → Content → Page labels**. Navigation entries follow their matching section label unless you set an explicit override.
 
 ### Photo optimization
 
