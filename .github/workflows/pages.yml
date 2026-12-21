@@ -28,9 +28,15 @@ jobs:
           test -f index.html
           test -f .nojekyll
           test -f dist/portfolio_core.wasm
+          test -f src/portfolio_core.lyn
           node --check assets/app.js
           node --check assets/lyn-core.js
           node --check assets/theme-boot.js
+          node --check assets/ui.js
+          node --check assets/image-tools.js
+          node --check assets/templates.js
+          node --check assets/editor.js
+          node --check assets/share.js
 
       - name: Stage the site
         run: |

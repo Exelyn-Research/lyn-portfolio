@@ -106,7 +106,7 @@
       // Serialise calls: one instantiation at a time keeps memory use flat.
       validate: function (request) {
         var payload = JSON.stringify(request);
-        if (payload.length > 131072) {
+        if (payload.length > 524288) {
           return Promise.reject(new Error("profile is too large to validate"));
         }
         var run = function () { return invoke(module, payload); };

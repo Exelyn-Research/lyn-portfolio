@@ -17,8 +17,9 @@ mkdir -p dist
 "$LYN" test src/ --asan
 "$LYN" build src/portfolio_core.lyn --target wasm32-wasi -o dist/portfolio_core.wasm
 
-node --check assets/lyn-core.js
-node --check assets/app.js
-node --check assets/theme-boot.js
+for file in assets/lyn-core.js assets/theme-boot.js assets/ui.js assets/image-tools.js \
+  assets/templates.js assets/editor.js assets/share.js assets/app.js; do
+  node --check "$file"
+done
 
 echo "built dist/portfolio_core.wasm ($(wc -c < dist/portfolio_core.wasm) bytes)"

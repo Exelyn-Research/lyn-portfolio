@@ -1,84 +1,148 @@
 /*
- * lyn-portfolio — the browser side.
+ * app.js — boot, state, render, and the public controller used by the editor.
  *
- * Everything you can see is rendered from one profile object. The profile is
- * checked by dist/portfolio_core.wasm before it is previewed, shared, or
- * downloaded, so the page never renders a link the engine would reject.
+ * The draft is the source of truth. Every change renders immediately, then
+ * goes through dist/portfolio_core.wasm for contract checks and normalisation.
  */
-(function () {
+(function (root) {
   "use strict";
+
+  var UI = root.LynUI;
+  var Templates = root.LynTemplates;
+  var Share = root.LynShare;
 
   var THEME_KEY = "lyn-portfolio:theme";
   var LANG_KEY = "lyn-portfolio:lang";
   var FORM_LANG_KEY = "lyn-portfolio:form-lang";
-  var MAX_SHARE = 32000;
-
-  /* --------------------------------------------------------------- copy -- */
+  var DRAFT_KEY = "lyn-portfolio:draft:v3";
+  var CONFIG_KEY = "lyn-portfolio:publish:v1";
 
   var I18N = {
     en: {
       "a11y.skip": "Skip to content",
+      "a11y.home": "Home",
+      "a11y.primary": "Primary",
+      "a11y.close": "Close",
+      "a11y.menu": "Menu",
+      "a11y.photoViewer": "Photo viewer",
+      "a11y.previous": "Previous",
+      "a11y.next": "Next",
       "nav.about": "About",
       "nav.work": "Work",
       "nav.skills": "Skills",
+      "nav.timeline": "History",
       "nav.contact": "Contact",
       "nav.customize": "Customize",
+      "nav.share": "Share",
       "nav.menu": "Menu",
-      "hero.viewWork": "View projects",
+      "nav.templates": "Templates",
+      "nav.sections": "Sections",
+      "hero.viewWork": "View work",
       "hero.copy": "Copy",
       "hero.now": "Now",
+      "hero.contact": "Contact",
+      "status.open": "Open to work",
+      "status.limited": "Limited availability",
+      "status.closed": "Not taking work",
+      "cat.design": "Design",
+      "cat.photo": "Photography",
+      "cat.writing": "Writing",
+      "cat.product": "Product",
+      "cat.code": "Code",
+      "cat.other": "Other",
+      "section.about": "About",
+      "section.work": "Work",
+      "section.skills": "Skills",
+      "section.timeline": "History",
+      "section.contact": "Contact",
       "about.kicker": "About",
       "about.title": "The short version",
       "about.role": "Role",
       "about.based": "Based in",
       "about.status": "Availability",
       "about.email": "Email",
-      "about.how": "How I work",
-      "about.note1": "Ship the smallest version that answers the question.",
-      "about.note2": "Write down the decision, not just the result.",
-      "about.note3": "Measure on the slowest device you can find.",
+      "about.links": "Elsewhere",
+      "about.atGlance": "At a glance",
       "work.kicker": "Work",
-      "work.title": "Selected projects",
-      "work.all": "All",
-      "work.systems": "Systems",
-      "work.web": "Web",
-      "work.tools": "Tools",
-      "work.empty": "Nothing in this category yet.",
+      "work.title": "Selected work",
+      "work.sub": "A few pieces, with the thinking left in.",
       "work.open": "Read the case study",
       "work.live": "Live",
       "work.repo": "Code",
+      "work.photos": "photos",
+      "work.empty": "Nothing here yet.",
       "skills.kicker": "Skills",
-      "skills.title": "What I reach for",
+      "skills.title": "What I work with",
       "skills.timeline": "Where I have worked",
+      "timeline.kicker": "History",
+      "timeline.title": "Where I have worked",
       "contact.kicker": "Contact",
-      "contact.title": "Tell me what you are building",
+      "contact.title": "Tell me what you are making",
       "contact.body": "Email is the fastest way to reach me. I answer within two working days.",
       "contact.mail": "Open mail app",
-      "footer.note": "Static files. No accounts, no tracking, no server.",
-      "status.open": "Open to work",
-      "status.limited": "Limited availability",
-      "status.closed": "Not taking work",
+      "gallery.kicker": "Portfolio",
+      "editorial.issue": "Portfolio issue",
+      "swiss.name": "Name",
+      "swiss.stack": "Tools",
+      "showcase.prev": "Previous work",
+      "showcase.next": "Next work",
+      "showcase.hint": "Scroll sideways",
+      "terminal.title": "portfolio",
+      "footer.note": "Static files. No accounts, no tracking. Your draft stays in this browser.",
+      "footer.built": "Built with Lyn · Exelyn Research",
       "modal.close": "Close",
+      "modal.photos": "Photos",
+      "modal.details": "Details",
+      "theme.toggle": "Toggle theme",
       "editor.title": "Make it yours",
-      "editor.sub": "Changes preview live. Nothing leaves this tab.",
+      "editor.sub": "Changes preview live. Autosaved in this browser.",
+      "editor.tab.template": "Template",
+      "editor.tab.content": "Content",
+      "editor.tab.share": "Share",
+      "editor.templateHint": "Ten layouts, one profile. Pick the bones that fit your work.",
+      "editor.theme": "Theme",
+      "editor.dark": "Dark",
+      "editor.light": "Light",
+      "editor.sections": "Sections",
+      "editor.sectionHint": "Hide anything you do not need. The layout closes the gap.",
+      "editor.language": "Interface language",
       "editor.copyLang": "Copy language",
-      "editor.share": "Copy shareable link",
-      "editor.download": "Download HTML",
+      "editor.english": "English",
+      "editor.indonesian": "Bahasa Indonesia",
+      "editor.identity": "Identity",
+      "editor.copy": "Page copy",
+      "editor.availability": "Availability",
+      "editor.images": "Images",
+      "editor.avatar": "Portrait",
+      "editor.hero": "Cover photo",
+      "editor.links": "Links",
+      "editor.skills": "Skills",
+      "editor.projects": "Projects",
+      "editor.timeline": "History",
+      "editor.addLink": "Add a link",
+      "editor.addSkill": "Add a skill",
+      "editor.addProject": "Add a project",
+      "editor.addEntry": "Add an entry",
+      "editor.item": "Item",
+      "editor.remove": "Remove",
+      "editor.upload": "Choose photos",
+      "editor.drop": "or drop them here",
+      "editor.uploadHint": "No photo yet. Upload one, or leave it and the layout draws a placeholder.",
+      "editor.imageUrl": "Or paste an image URL",
+      "editor.useUrl": "Use URL",
+      "editor.optimizing": "Optimizing",
       "editor.reset": "Reset to the starter content",
+      "editor.resetConfirm": "Click again to reset",
+      "editor.autosave.saved": "Draft saved in this browser.",
+      "editor.autosave.saving": "Saving draft…",
+      "editor.autosave.full": "Browser storage is full. Export a backup.",
+      "editor.autosave.off": "Autosave is off in this browser.",
       "editor.engineLoading": "Starting the Lyn engine…",
       "editor.engineReady": "Lyn 1.3.0 engine ready · contract checks pass",
       "editor.engineFailed": "The Lyn engine did not load. Editing is paused.",
-      "editor.engineFailedHint": "Open the page over http:// or https://, or download the standalone file.",
+      "editor.engineFailedHint": "Open the page over http:// or https://, or use the exported file.",
       "editor.errors": "errors",
       "editor.warnings": "notes",
-      "field.identity": "Identity",
-      "field.copy": "Page copy",
-      "field.availability": "Availability",
-      "field.images": "Images",
-      "field.links": "Links",
-      "field.skills": "Skills",
-      "field.projects": "Projects",
-      "field.timeline": "Timeline",
       "field.name": "Name",
       "field.monogram": "Monogram (optional)",
       "field.email": "Email",
@@ -87,9 +151,7 @@
       "field.headline": "Headline",
       "field.bio": "Short bio",
       "field.status": "Status",
-      "field.statusNote": "Note (for example Q1 2027)",
-      "field.avatar": "Avatar URL",
-      "field.hero": "Hero image URL",
+      "field.statusNote": "Note (for example: two slots open)",
       "field.label": "Label",
       "field.url": "URL",
       "field.skill": "Skill",
@@ -99,92 +161,197 @@
       "field.year": "Year",
       "field.summary": "Summary",
       "field.detail": "Case study",
-      "field.stack": "Stack (comma separated)",
+      "field.stack": "Tools (comma separated)",
       "field.live": "Live URL",
       "field.repo": "Repository URL",
       "field.period": "Period",
       "field.org": "Organisation",
-      "field.addLink": "Add a link",
-      "field.addSkill": "Add a skill",
-      "field.addProject": "Add a project",
-      "field.addEntry": "Add an entry",
-      "field.remove": "Remove",
-      "field.item": "Item",
+      "field.photos": "Project photos",
+      "share.cleanTitle": "Your site link",
+      "share.cleanBody": "This link opens the site with your chosen layout. It stays short.",
+      "share.copy": "Copy",
+      "share.copied": "Copied",
+      "share.publishTitle": "Publish a short link",
+      "share.publishBody": "The profile is stored on the provider you choose. The link carries only a short id.",
+      "share.provider": "Provider",
+      "share.provider.paste": "Quick paste (365 days, no setup)",
+      "share.provider.supabase": "Supabase Storage",
+      "share.provider.gist": "GitHub Gist",
+      "share.provider.custom": "Custom endpoint",
+      "share.pasteNote": "Best for a text-only profile. Photos make the payload too large for this service.",
+      "share.supabaseNote": "Create a public bucket that allows inserts with the anon key. The link reads the public object.",
+      "share.supabaseUrl": "Project URL",
+      "share.supabaseKey": "Anon key",
+      "share.bucket": "Bucket",
+      "share.gistNote": "Use a token with the gist scope. The gist is secret; the raw file is readable by anyone with the link.",
+      "share.gistToken": "GitHub token",
+      "share.customNote": "POST the profile as JSON and return {\"id\":\"…\"} or {\"url\":\"…\"}.",
+      "share.customEndpoint": "Endpoint URL",
+      "share.publish": "Publish",
+      "share.publishing": "Publishing…",
+      "share.published": "Published. Here is the link:",
+      "share.expires": "Link expires in",
+      "share.days": "days.",
+      "share.notReady": "Finish the required fields before publishing.",
+      "share.failed": "Publishing failed.",
+      "share.tooBig": "Photos make this profile too large for the quick paste. Use Supabase, a Gist, or export the HTML file.",
+      "share.notConfigured": "Add the provider settings first.",
+      "share.hashTitle": "Offline link",
+      "share.hashBody": "A compressed link keeps everything in the URL. It works without a server, but it is long and some apps truncate it.",
+      "share.hashCopy": "Copy offline link",
+      "share.hashTooBig": "This profile is too large for a URL. Use a published link or the HTML file.",
+      "share.htmlTitle": "One-file HTML",
+      "share.htmlBody": "Download a single portfolio.html with the photos, layout, theme, and engine inside. Drop it on Netlify, GitHub Pages, or any static host.",
+      "share.htmlDownload": "Download portfolio.html",
+      "share.backupTitle": "Backup",
+      "share.backupBody": "Export a JSON copy, or import one to move the profile to another browser.",
+      "share.exportJson": "Export JSON",
+      "share.importJson": "Import JSON",
       "toast.email": "Email copied",
       "toast.link": "Link copied",
-      "toast.linkLong": "This profile is too large for a link. Download the HTML instead.",
-      "toast.download": "Standalone file downloaded",
+      "toast.download": "File downloaded",
       "toast.downloadFail": "Could not build the file",
       "toast.engine": "Validation engine unavailable",
       "toast.reset": "Starter content restored",
       "toast.badLink": "That link could not be read, so the starter content is shown",
-      "toast.cleaned": "A few links in that share were removed because they were not http or https.",
+      "toast.cleaned": "A few links were removed because they were not http or https.",
       "toast.copyFail": "Copy failed. Select the text manually.",
-      "toast.linkManual": "The link is in the address bar. Copy it from there."
+      "toast.published": "Published",
+      "toast.publishFail": "Could not publish",
+      "toast.imported": "Profile imported",
+      "toast.importFail": "That file could not be imported",
+      "toast.photoAdded": "Photo added",
+      "toast.photoFail": "That photo could not be read",
+      "toast.maxPhotos": "That project already has the maximum number of photos",
+      "toast.storageFull": "Browser storage is full. Export a backup.",
+      "toast.opening": "Opening the shared portfolio…",
+      "toast.openFail": "The shared portfolio could not be opened"
     },
     id: {
       "a11y.skip": "Lompat ke konten",
+      "a11y.home": "Beranda",
+      "a11y.primary": "Navigasi utama",
+      "a11y.close": "Tutup",
+      "a11y.menu": "Menu",
+      "a11y.photoViewer": "Penampil foto",
+      "a11y.previous": "Sebelumnya",
+      "a11y.next": "Berikutnya",
       "nav.about": "Tentang",
       "nav.work": "Karya",
       "nav.skills": "Keahlian",
+      "nav.timeline": "Riwayat",
       "nav.contact": "Kontak",
       "nav.customize": "Sesuaikan",
+      "nav.share": "Bagikan",
       "nav.menu": "Menu",
-      "hero.viewWork": "Lihat proyek",
+      "nav.templates": "Templat",
+      "nav.sections": "Bagian",
+      "hero.viewWork": "Lihat karya",
       "hero.copy": "Salin",
       "hero.now": "Sekarang",
+      "hero.contact": "Kontak",
+      "status.open": "Terbuka untuk kerja",
+      "status.limited": "Ketersediaan terbatas",
+      "status.closed": "Tidak menerima kerja",
+      "cat.design": "Desain",
+      "cat.photo": "Fotografi",
+      "cat.writing": "Tulisan",
+      "cat.product": "Produk",
+      "cat.code": "Kode",
+      "cat.other": "Lainnya",
+      "section.about": "Tentang",
+      "section.work": "Karya",
+      "section.skills": "Keahlian",
+      "section.timeline": "Riwayat",
+      "section.contact": "Kontak",
       "about.kicker": "Tentang",
       "about.title": "Versi singkatnya",
       "about.role": "Peran",
       "about.based": "Domisili",
       "about.status": "Ketersediaan",
       "about.email": "Email",
-      "about.how": "Cara saya bekerja",
-      "about.note1": "Kirim versi terkecil yang menjawab pertanyaannya.",
-      "about.note2": "Catat keputusannya, bukan hanya hasilnya.",
-      "about.note3": "Uji di perangkat paling lambat yang ada.",
+      "about.links": "Di tempat lain",
+      "about.atGlance": "Sekilas",
       "work.kicker": "Karya",
-      "work.title": "Proyek pilihan",
-      "work.all": "Semua",
-      "work.systems": "Sistem",
-      "work.web": "Web",
-      "work.tools": "Perkakas",
-      "work.empty": "Belum ada proyek di kategori ini.",
+      "work.title": "Karya pilihan",
+      "work.sub": "Beberapa karya, lengkap dengan alasan di baliknya.",
       "work.open": "Baca studi kasus",
       "work.live": "Situs",
       "work.repo": "Kode",
+      "work.photos": "foto",
+      "work.empty": "Belum ada karya.",
       "skills.kicker": "Keahlian",
-      "skills.title": "Yang sering saya pakai",
+      "skills.title": "Yang saya pakai",
       "skills.timeline": "Tempat saya bekerja",
+      "timeline.kicker": "Riwayat",
+      "timeline.title": "Tempat saya bekerja",
       "contact.kicker": "Kontak",
-      "contact.title": "Ceritakan yang sedang Anda bangun",
+      "contact.title": "Ceritakan yang sedang Anda buat",
       "contact.body": "Email adalah cara tercepat. Saya membalas dalam dua hari kerja.",
       "contact.mail": "Buka aplikasi email",
-      "footer.note": "Berkas statis. Tanpa akun, tanpa pelacakan, tanpa server.",
-      "status.open": "Terbuka untuk kerja",
-      "status.limited": "Ketersediaan terbatas",
-      "status.closed": "Tidak menerima kerja",
+      "gallery.kicker": "Portofolio",
+      "editorial.issue": "Edisi portofolio",
+      "swiss.name": "Nama",
+      "swiss.stack": "Alat",
+      "showcase.prev": "Karya sebelumnya",
+      "showcase.next": "Karya berikutnya",
+      "showcase.hint": "Geser ke samping",
+      "terminal.title": "portofolio",
+      "footer.note": "Berkas statis. Tanpa akun, tanpa pelacakan. Draf Anda tersimpan di peramban ini.",
+      "footer.built": "Dibuat dengan Lyn · Exelyn Research",
       "modal.close": "Tutup",
+      "modal.photos": "Foto",
+      "modal.details": "Detail",
+      "theme.toggle": "Ganti tema",
       "editor.title": "Jadikan milik Anda",
-      "editor.sub": "Perubahan langsung terlihat. Tidak ada data yang keluar dari tab ini.",
+      "editor.sub": "Perubahan tampil langsung. Tersimpan otomatis di peramban ini.",
+      "editor.tab.template": "Templat",
+      "editor.tab.content": "Konten",
+      "editor.tab.share": "Bagikan",
+      "editor.templateHint": "Sepuluh tata letak, satu profil. Pilih yang paling cocok dengan karya Anda.",
+      "editor.theme": "Tema",
+      "editor.dark": "Gelap",
+      "editor.light": "Terang",
+      "editor.sections": "Bagian",
+      "editor.sectionHint": "Sembunyikan yang tidak perlu. Tata letak menutup celahnya.",
+      "editor.language": "Bahasa antarmuka",
       "editor.copyLang": "Bahasa salinan",
-      "editor.share": "Salin tautan",
-      "editor.download": "Unduh HTML",
+      "editor.english": "English",
+      "editor.indonesian": "Bahasa Indonesia",
+      "editor.identity": "Identitas",
+      "editor.copy": "Salinan halaman",
+      "editor.availability": "Ketersediaan",
+      "editor.images": "Gambar",
+      "editor.avatar": "Potret",
+      "editor.hero": "Foto sampul",
+      "editor.links": "Tautan",
+      "editor.skills": "Keahlian",
+      "editor.projects": "Proyek",
+      "editor.timeline": "Riwayat",
+      "editor.addLink": "Tambah tautan",
+      "editor.addSkill": "Tambah keahlian",
+      "editor.addProject": "Tambah proyek",
+      "editor.addEntry": "Tambah entri",
+      "editor.item": "Entri",
+      "editor.remove": "Hapus",
+      "editor.upload": "Pilih foto",
+      "editor.drop": "atau lepas di sini",
+      "editor.uploadHint": "Belum ada foto. Unggah satu, atau biarkan tata letak menggambar penggantinya.",
+      "editor.imageUrl": "Atau tempel URL gambar",
+      "editor.useUrl": "Pakai URL",
+      "editor.optimizing": "Mengoptimalkan",
       "editor.reset": "Kembalikan konten awal",
+      "editor.resetConfirm": "Klik lagi untuk mengembalikan",
+      "editor.autosave.saved": "Draf tersimpan di peramban ini.",
+      "editor.autosave.saving": "Menyimpan draf…",
+      "editor.autosave.full": "Penyimpanan peramban penuh. Ekspor cadangan.",
+      "editor.autosave.off": "Simpan otomatis mati di peramban ini.",
       "editor.engineLoading": "Menyalakan mesin Lyn…",
       "editor.engineReady": "Mesin Lyn 1.3.0 siap · kontrak terpenuhi",
       "editor.engineFailed": "Mesin Lyn gagal dimuat. Penyuntingan dijeda.",
-      "editor.engineFailedHint": "Buka halaman lewat http:// atau https://, atau unduh berkas mandiri.",
+      "editor.engineFailedHint": "Buka halaman lewat http:// atau https://, atau gunakan berkas ekspor.",
       "editor.errors": "kesalahan",
       "editor.warnings": "catatan",
-      "field.identity": "Identitas",
-      "field.copy": "Salinan halaman",
-      "field.availability": "Ketersediaan",
-      "field.images": "Gambar",
-      "field.links": "Tautan",
-      "field.skills": "Keahlian",
-      "field.projects": "Proyek",
-      "field.timeline": "Riwayat",
       "field.name": "Nama",
       "field.monogram": "Monogram (opsional)",
       "field.email": "Email",
@@ -193,9 +360,7 @@
       "field.headline": "Judul",
       "field.bio": "Bio singkat",
       "field.status": "Status",
-      "field.statusNote": "Catatan (misalnya Q1 2027)",
-      "field.avatar": "URL avatar",
-      "field.hero": "URL gambar utama",
+      "field.statusNote": "Catatan (misalnya: dua slot terbuka)",
       "field.label": "Label",
       "field.url": "URL",
       "field.skill": "Keahlian",
@@ -205,280 +370,541 @@
       "field.year": "Tahun",
       "field.summary": "Ringkasan",
       "field.detail": "Studi kasus",
-      "field.stack": "Teknologi (pisahkan dengan koma)",
+      "field.stack": "Perkakas (pisahkan dengan koma)",
       "field.live": "URL situs",
       "field.repo": "URL repositori",
       "field.period": "Periode",
       "field.org": "Organisasi",
-      "field.addLink": "Tambah tautan",
-      "field.addSkill": "Tambah keahlian",
-      "field.addProject": "Tambah proyek",
-      "field.addEntry": "Tambah entri",
-      "field.remove": "Hapus",
-      "field.item": "Entri",
+      "field.photos": "Foto proyek",
+      "share.cleanTitle": "Tautan situs Anda",
+      "share.cleanBody": "Tautan ini membuka situs dengan tata letak pilihan Anda. Tetap pendek.",
+      "share.copy": "Salin",
+      "share.copied": "Disalin",
+      "share.publishTitle": "Terbitkan tautan pendek",
+      "share.publishBody": "Profil disimpan di penyedia yang Anda pilih. Tautannya hanya membawa id pendek.",
+      "share.provider": "Penyedia",
+      "share.provider.paste": "Tempel cepat (365 hari, tanpa penyiapan)",
+      "share.provider.supabase": "Supabase Storage",
+      "share.provider.gist": "GitHub Gist",
+      "share.provider.custom": "Endpoint khusus",
+      "share.pasteNote": "Paling cocok untuk profil teks. Foto membuat muatannya terlalu besar untuk layanan ini.",
+      "share.supabaseNote": "Buat bucket publik yang mengizinkan insert dengan anon key. Tautan membaca objek publiknya.",
+      "share.supabaseUrl": "URL proyek",
+      "share.supabaseKey": "Anon key",
+      "share.bucket": "Bucket",
+      "share.gistNote": "Gunakan token dengan cakupan gist. Gist-nya rahasia; berkas mentahnya bisa dibaca siapa pun yang punya tautan.",
+      "share.gistToken": "Token GitHub",
+      "share.customNote": "Kirim profil sebagai JSON lewat POST dan kembalikan {\"id\":\"…\"} atau {\"url\":\"…\"}.",
+      "share.customEndpoint": "URL endpoint",
+      "share.publish": "Terbitkan",
+      "share.publishing": "Menerbitkan…",
+      "share.published": "Terbit. Ini tautannya:",
+      "share.expires": "Tautan kedaluwarsa dalam",
+      "share.days": "hari.",
+      "share.notReady": "Lengkapi kolom wajib sebelum menerbitkan.",
+      "share.failed": "Penerbitan gagal.",
+      "share.tooBig": "Foto membuat profil ini terlalu besar untuk tempel cepat. Gunakan Supabase, Gist, atau ekspor berkas HTML.",
+      "share.notConfigured": "Isi pengaturan penyedia dulu.",
+      "share.hashTitle": "Tautan offline",
+      "share.hashBody": "Tautan terkompresi menyimpan semuanya di URL. Bisa dipakai tanpa server, tetapi panjang dan sebagian aplikasi memotongnya.",
+      "share.hashCopy": "Salin tautan offline",
+      "share.hashTooBig": "Profil ini terlalu besar untuk URL. Gunakan tautan terbit atau berkas HTML.",
+      "share.htmlTitle": "HTML satu berkas",
+      "share.htmlBody": "Unduh satu portfolio.html berisi foto, tata letak, tema, dan mesin di dalamnya. Taruh di Netlify, GitHub Pages, atau host statis mana pun.",
+      "share.htmlDownload": "Unduh portfolio.html",
+      "share.backupTitle": "Cadangan",
+      "share.backupBody": "Ekspor salinan JSON, atau impor untuk memindahkan profil ke peramban lain.",
+      "share.exportJson": "Ekspor JSON",
+      "share.importJson": "Impor JSON",
       "toast.email": "Email disalin",
       "toast.link": "Tautan disalin",
-      "toast.linkLong": "Profil ini terlalu besar untuk tautan. Unduh HTML saja.",
-      "toast.download": "Berkas mandiri terunduh",
+      "toast.download": "Berkas terunduh",
       "toast.downloadFail": "Berkas gagal dibuat",
       "toast.engine": "Mesin validasi tidak tersedia",
       "toast.reset": "Konten awal dipulihkan",
       "toast.badLink": "Tautan tidak bisa dibaca, konten awal ditampilkan",
-      "toast.cleaned": "Beberapa tautan dalam kiriman itu dihapus karena bukan http atau https.",
+      "toast.cleaned": "Beberapa tautan dihapus karena bukan http atau https.",
       "toast.copyFail": "Gagal menyalin. Pilih teksnya secara manual.",
-      "toast.linkManual": "Tautan ada di bilah alamat. Salin dari sana."
+      "toast.published": "Terbit",
+      "toast.publishFail": "Gagal menerbitkan",
+      "toast.imported": "Profil diimpor",
+      "toast.importFail": "Berkas itu tidak bisa diimpor",
+      "toast.photoAdded": "Foto ditambahkan",
+      "toast.photoFail": "Foto itu tidak bisa dibaca",
+      "toast.maxPhotos": "Proyek itu sudah mencapai jumlah foto maksimum",
+      "toast.storageFull": "Penyimpanan peramban penuh. Ekspor cadangan.",
+      "toast.opening": "Membuka portofolio yang dibagikan…",
+      "toast.openFail": "Portofolio yang dibagikan tidak bisa dibuka"
     }
   };
-
-  var STATUS_KEYS = { open: "status.open", limited: "status.limited", closed: "status.closed" };
-  var CATEGORY_KEYS = { systems: "work.systems", web: "work.web", tools: "work.tools" };
 
   /* ------------------------------------------------------------- starter -- */
 
   function starterProfile() {
     return {
-      name: "Dara Prameswari",
-      roleEn: "Frontend engineer",
-      roleId: "Engineer frontend",
-      availability: "open",
-      availabilityNote: "Q1 2027",
-      email: "dara@prameswari.dev",
-      location: "Bandung, Indonesia",
+      template: "glass",
+      name: "Ayla Nurhaliza",
+      roleEn: "Designer and writer",
+      roleId: "Desainer dan penulis",
+      availability: "limited",
+      availabilityNote: "Two slots open this spring",
+      email: "hello@example.com",
+      location: "Yogyakarta, Indonesia",
       monogram: "",
       avatar: "",
       hero: "",
-      headlineEn: "I build interfaces that hold up under real use.",
-      headlineId: "Saya membangun antarmuka yang tetap rapi saat dipakai sehari-hari.",
+      headlineEn: "I make quiet things people keep coming back to.",
+      headlineId: "Saya membuat karya tenang yang orang ingin kembali lagi.",
       bioEn:
-        "Frontend engineer, eight years on product teams. Most of my work is the part nobody photographs: form states, empty states, keyboard paths, and the slow query behind a spinner. I care about pages that stay quick on a mid-range phone.",
+        "I work across print, photography, and the web. Most of my days go to small decisions — a margin, a caption, the order of two paragraphs — that decide whether something feels considered. I studied visual communication, taught a typography workshop for four years, and keep a notebook for every project.",
       bioId:
-        "Engineer frontend, delapan tahun di tim produk. Sebagian besar kerja saya ada di bagian yang jarang difoto: status form, keadaan kosong, jalur keyboard, dan query lambat di balik spinner. Saya peduli pada halaman yang tetap cepat di ponsel kelas menengah.",
+        "Saya bekerja di antara cetak, fotografi, dan web. Sebagian besar hari saya habis untuk keputusan kecil — margin, keterangan gambar, urutan dua paragraf — yang menentukan apakah sesuatu terasa dipikirkan. Saya belajar komunikasi visual, mengajar lokakarya tipografi selama empat tahun, dan menyimpan buku catatan untuk setiap proyek.",
+      sections: { about: true, work: true, skills: true, timeline: true, contact: true },
       links: [
-        { label: "GitHub", url: "https://github.com/daraprameswari" },
-        { label: "LinkedIn", url: "https://www.linkedin.com/in/daraprameswari" },
-        { label: "Notes", url: "https://dara.prameswari.dev/notes" }
+        { label: "Instagram", url: "https://example.com/instagram" },
+        { label: "Are.na", url: "https://example.com/are-na" },
+        { label: "Notes", url: "https://example.com/notes" }
       ],
       skills: [
-        { name: "TypeScript", level: 5 },
-        { name: "CSS and layout", level: 5 },
-        { name: "React", level: 4 },
-        { name: "Accessibility", level: 4 },
-        { name: "Node.js", level: 4 },
-        { name: "Postgres", level: 3 },
-        { name: "Rust", level: 3 },
-        { name: "Figma", level: 3 }
+        { name: "Art direction", level: 5 },
+        { name: "Editorial design", level: 5 },
+        { name: "Typography", level: 5 },
+        { name: "Photography", level: 4 },
+        { name: "Writing", level: 4 },
+        { name: "Print production", level: 4 },
+        { name: "Figma", level: 4 },
+        { name: "HTML and CSS", level: 3 }
       ],
       projects: [
         {
-          title: "Koperasi Sync",
-          category: "systems",
+          title: "Kedai Kopi Ledger",
+          category: "design",
           year: "2025",
-          summaryEn:
-            "An offline-first stock ledger for a forty-store retail cooperative, with conflict rules the staff can explain to each other.",
-          summaryId:
-            "Buku besar stok offline-first untuk koperasi ritel empat puluh toko, dengan aturan konflik yang bisa dijelaskan staf ke sesama staf.",
+          summaryEn: "A new identity for a coffee roaster that sells to neighbours, not to tourists.",
+          summaryId: "Identitas baru untuk pemanggang kopi yang menjual ke tetangga, bukan ke turis.",
           detailEn:
-            "Each store keeps selling when the connection drops. When it returns, changes merge in the order they happened, and a disputed count is shown to both sides instead of being silently overwritten. The sync engine is a small Rust service; the store app is a single page that survives a browser restart.\n\nThe hard part was not the merge algorithm. It was writing an error message a shop clerk would read. We rewrote that screen eleven times.",
+            "The old shop used the same brown palette as every other roaster on the street. We kept the brown paper, dropped the faux-Victorian script, and built the identity around the owner's handwriting and one rubber stamp. Menus are printed in-house on a risograph; the sign is painted by the person who paints the shutters.\n\nThe part I like most is the receipt. It lists the farm, the roast date, and one sentence from the barista. People keep them.",
           detailId:
-            "Setiap toko tetap bisa berjualan saat koneksi putus. Saat kembali, perubahan digabung sesuai urutan kejadian, dan hitungan yang berselisih ditampilkan ke kedua pihak, bukan ditimpa diam-diam. Mesin sinkronisasinya layanan Rust kecil; aplikasi tokonya satu halaman yang tetap jalan setelah peramban ditutup.\n\nBagian tersulitnya bukan algoritme penggabungan, melainkan menulis pesan galat yang mau dibaca petugas toko. Layar itu kami tulis ulang sebelas kali.",
-          stack: ["Rust", "SQLite", "TypeScript", "IndexedDB"],
+            "Kedai lama memakai palet cokelat yang sama dengan semua pemanggang di jalan itu. Kami mempertahankan kertas cokelat, membuang huruf latin palsu, dan membangun identitas dari tulisan tangan pemilik serta satu stempel karet. Menu dicetak sendiri dengan risograf; papan namanya dicat oleh orang yang sama yang mengecat pintu rolling.\n\nBagian favorit saya adalah struk. Di situ tertulis kebun, tanggal sangrai, dan satu kalimat dari barista. Orang menyimpannya.",
+          stack: ["Identity", "Risograph", "Signage"],
+          images: [],
           live: "",
           repo: ""
         },
         {
-          title: "Northwind Docs",
-          category: "web",
+          title: "Salt Flats",
+          category: "photo",
           year: "2024",
-          summaryEn:
-            "A documentation site rebuilt around search: twelve hundred pages, static output, and a reading layout that works on a phone.",
-          summaryId:
-            "Situs dokumentasi yang dibangun ulang di sekitar pencarian: seribu dua ratus halaman, keluaran statis, dan tata baca yang nyaman di ponsel.",
+          summaryEn: "A photo essay about a town that survives on salt and wind.",
+          summaryId: "Esai foto tentang kota yang bertahan dari garam dan angin.",
           detailEn:
-            "The old site loaded a JavaScript bundle before showing a single word. The new one ships HTML and a 9 kB search index, then hydrates only the parts you touch. Time to first readable paragraph dropped from 3.4 s to 0.6 s on a throttled connection.\n\nSearch results rank by section, not by page, so a query lands on the paragraph that answers it.",
+            "I drove 1,600 km along the north coast with a 35 mm camera and a notebook. Forty-two frames made the edit. The zine is 24 pages, printed on uncoated stock, with the captions set in one size and no captions for the portraits.\n\nThe last spread is a list of every person who let me stand in their yard. It felt wrong to leave it out.",
           detailId:
-            "Situs lama memuat bundel JavaScript sebelum menampilkan satu kata pun. Yang baru mengirim HTML dan indeks pencarian 9 kB, lalu hanya menghidrasi bagian yang disentuh. Waktu sampai paragraf pertama yang bisa dibaca turun dari 3,4 detik menjadi 0,6 detik pada koneksi yang dibatasi.\n\nHasil pencarian diperingkat per bagian, bukan per halaman, jadi kueri mendarat di paragraf yang menjawabnya.",
-          stack: ["Eleventy", "TypeScript", "Pagefind"],
-          live: "https://docs.northwind.example",
+            "Saya menyetir 1.600 km di pesisir utara dengan kamera 35 mm dan buku catatan. Empat puluh dua bingkai masuk ke editan. Zine-nya 24 halaman, dicetak di kertas tanpa lapisan, keterangan gambar satu ukuran, dan tanpa keterangan untuk potret.\n\nHalaman terakhir berisi daftar semua orang yang mengizinkan saya berdiri di halaman rumah mereka. Rasanya salah kalau dihilangkan.",
+          stack: ["35mm", "Editing", "Risograph"],
+          images: [],
+          live: "",
           repo: ""
         },
         {
-          title: "Plot",
-          category: "tools",
+          title: "The Slow Column",
+          category: "writing",
           year: "2024",
-          summaryEn:
-            "A command line tool that turns a CSV into an SVG chart without a browser or a headless Chrome install.",
-          summaryId:
-            "Perkakas baris perintah yang mengubah CSV menjadi grafik SVG tanpa peramban atau pemasangan Chrome headless.",
+          summaryEn: "A monthly essay about making things without rushing them.",
+          summaryId: "Esai bulanan tentang membuat sesuatu tanpa terburu-buru.",
           detailEn:
-            "Built for build logs and CI reports. One binary, no runtime, no network. It reads a CSV, guesses the columns, and writes a file you can drop into a README.\n\nThe axis code was the interesting part: choosing ticks that stay readable at 320 px and at 1600 px wide.",
+            "Eleven essays so far, each about one decision that took longer than it should have. Six thousand people read it by email. There are no photographs, only a drawing by a different friend in each issue.\n\nThe rule is simple: if a piece needs a chart to make sense, it is not finished.",
           detailId:
-            "Dibuat untuk log build dan laporan CI. Satu biner, tanpa runtime, tanpa jaringan. Ia membaca CSV, menebak kolom, lalu menulis berkas yang bisa langsung ditempel di README.\n\nBagian menariknya ada di kode sumbu: memilih tick yang tetap terbaca pada lebar 320 px maupun 1600 px.",
-          stack: ["Rust", "SVG"],
+            "Sebelas esai sejauh ini, masing-masing tentang satu keputusan yang memakan waktu lebih lama dari seharusnya. Enam ribu orang membacanya lewat email. Tidak ada foto, hanya satu gambar dari teman yang berbeda di tiap edisi.\n\nAturannya sederhana: kalau sebuah tulisan butuh grafik agar masuk akal, berarti belum selesai.",
+          stack: ["Essays", "Editing", "Email"],
+          images: [],
           live: "",
-          repo: "https://github.com/daraprameswari/plot"
+          repo: ""
         },
         {
-          title: "Paper Trail",
-          category: "systems",
+          title: "Paper Route",
+          category: "product",
           year: "2023",
-          summaryEn:
-            "An audit log that stores events in an append-only hash chain and answers who changed what in a single query.",
-          summaryId:
-            "Log audit yang menyimpan peristiwa dalam rantai hash hanya-tambah dan menjawab siapa mengubah apa dalam satu kueri.",
+          summaryEn: "A small tool for checking a print proof before it goes to the printer.",
+          summaryId: "Alat kecil untuk memeriksa bukti cetak sebelum masuk ke percetakan.",
           detailEn:
-            "Finance and support both needed the same history, but each wanted a different shape of answer. We stored one event stream and built two read models on top of it. Verification runs nightly and compares the chain against the snapshots.\n\nA deleted record is not deleted. It is followed by a tombstone event, which is what auditors actually wanted.",
+            "Designers send a PDF and get back a page with ink coverage, small-type warnings, and a crop-mark check. It runs in one HTML file with no login. Nine hundred people used it last year, mostly at 2 a.m.\n\nI built it with a friend who prints books. He wrote the checks; I wrote the screen.",
           detailId:
-            "Tim keuangan dan dukungan butuh riwayat yang sama, tetapi bentuk jawabannya berbeda. Kami menyimpan satu aliran peristiwa dan membangun dua model baca di atasnya. Verifikasi berjalan tiap malam dan membandingkan rantai dengan snapshot.\n\nCatatan yang dihapus tidak benar-benar hilang. Ia diikuti peristiwa batu nisan, dan itulah yang sebenarnya dibutuhkan auditor.",
-          stack: ["Go", "Postgres", "OpenTelemetry"],
+            "Desainer mengirim PDF lalu mendapat halaman berisi cakupan tinta, peringatan huruf kecil, dan pemeriksaan tanda potong. Berjalan di satu berkas HTML tanpa login. Sembilan ratus orang memakainya tahun lalu, kebanyakan pukul dua pagi.\n\nSaya membuatnya bersama seorang teman yang mencetak buku. Dia menulis pemeriksaannya; saya menulis layarnya.",
+          stack: ["HTML", "Canvas", "Print"],
+          images: [],
           live: "",
-          repo: "https://github.com/daraprameswari/paper-trail"
+          repo: ""
         },
         {
-          title: "Font Scale",
-          category: "tools",
+          title: "Typographic Walking Tour",
+          category: "code",
           year: "2022",
-          summaryEn:
-            "A one-page tool for checking a type scale against real copy instead of lorem ipsum.",
-          summaryId:
-            "Alat satu halaman untuk menguji skala tipografi dengan teks nyata, bukan lorem ipsum.",
+          summaryEn: "A map of thirty-eight shop signs in Yogyakarta, with the owners telling their own stories.",
+          summaryId: "Peta tiga puluh delapan papan nama toko di Yogyakarta, dengan pemiliknya bercerita sendiri.",
           detailEn:
-            "Paste your own text, pick a ratio, and see the scale at three viewport widths at once. It started as a Friday afternoon script and ended up in the design team's review checklist.",
+            "Each stop has a photo, a short note on the lettering, and a forty-second recording. The whole thing is one page with a plain map library and no build step.\n\nI wanted it to work on a cheap phone while walking. It does, if you keep the screen out of the sun.",
           detailId:
-            "Tempel teks Anda sendiri, pilih rasio, lalu lihat skalanya pada tiga lebar layar sekaligus. Awalnya skrip Jumat sore, akhirnya masuk daftar periksa tim desain.",
-          stack: ["TypeScript", "Canvas"],
-          live: "https://dara.prameswari.dev/font-scale",
+            "Tiap titik punya foto, catatan singkat tentang hurufnya, dan rekaman empat puluh detik. Semuanya satu halaman dengan pustaka peta biasa dan tanpa langkah build.\n\nSaya ingin ini jalan di ponsel murah sambil berjalan. Berhasil, asal layarnya tidak terkena matahari.",
+          stack: ["JavaScript", "Leaflet", "Audio"],
+          images: [],
+          live: "",
           repo: ""
         }
       ],
       timeline: [
         {
-          period: "2023 — now",
-          titleEn: "Senior frontend engineer",
-          titleId: "Engineer frontend senior",
-          org: "Karsa Labs",
-          detailEn:
-            "Lead the web client for a scheduling product used by clinics. Cut the main bundle in half and moved the team to component-level visual tests.",
-          detailId:
-            "Memimpin klien web untuk produk penjadwalan yang dipakai klinik. Memotong bundel utama menjadi separuh dan memindahkan tim ke uji visual per komponen."
+          period: "2022 — now",
+          titleEn: "Independent studio",
+          titleId: "Studio mandiri",
+          org: "Ayla Nurhaliza Studio",
+          detailEn: "Design and writing for small teams: identities, books, and the occasional website. Two projects at a time.",
+          detailId: "Desain dan tulisan untuk tim kecil: identitas, buku, dan sesekali situs web. Dua proyek dalam satu waktu."
         },
         {
-          period: "2020 — 2023",
-          titleEn: "Frontend engineer",
-          titleId: "Engineer frontend",
-          org: "Northwind",
-          detailEn:
-            "Built the documentation platform and the design system that four product teams still use.",
-          detailId:
-            "Membangun platform dokumentasi dan sistem desain yang masih dipakai empat tim produk."
+          period: "2019 — 2022",
+          titleEn: "Senior designer",
+          titleId: "Desainer senior",
+          org: "Ruang Reka",
+          detailEn: "Led identity and editorial work for cultural clients. Built the studio's first proper archive.",
+          detailId: "Memimpin pekerjaan identitas dan editorial untuk klien budaya. Membangun arsip studio yang pertama."
         },
         {
-          period: "2018 — 2020",
-          titleEn: "Product engineer",
-          titleId: "Engineer produk",
-          org: "Rimba Studio",
-          detailEn:
-            "Shipped client sites and internal dashboards, mostly alone, usually on a short deadline.",
-          detailId:
-            "Mengerjakan situs klien dan dasbor internal, sering sendirian, biasanya dengan tenggat pendek."
+          period: "2017 — 2019",
+          titleEn: "Designer",
+          titleId: "Desainer",
+          org: "Studio Tandus",
+          detailEn: "Packaging, books, and exhibition graphics. Learned to love a good proof.",
+          detailId: "Kemasan, buku, dan grafis pameran. Belajar mencintai bukti cetak yang baik."
         },
         {
-          period: "2017 — 2018",
-          titleEn: "Independent contracts",
-          titleId: "Kontrak lepas",
-          org: "Various",
-          detailEn:
-            "Small builds for small teams: booking forms, price calculators, one very stubborn spreadsheet replacement.",
-          detailId:
-            "Pekerjaan kecil untuk tim kecil: formulir pemesanan, kalkulator harga, dan satu pengganti spreadsheet yang sangat keras kepala."
+          period: "2016 — 2017",
+          titleEn: "Editorial intern",
+          titleId: "Magang editorial",
+          org: "Majalah Kertas",
+          detailEn: "Fact-checking, layout, and the archive. Mostly the archive.",
+          detailId: "Pemeriksaan fakta, tata letak, dan arsip. Kebanyakan arsip."
         }
       ]
     };
   }
 
-  /* ---------------------------------------------------------------- util -- */
+  /* --------------------------------------------------------------- state -- */
 
-  function $(sel, root) { return (root || document).querySelector(sel); }
-  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  var STATUS_KEYS = { open: "status.open", limited: "status.limited", closed: "status.closed" };
+  var CATEGORY_KEYS = {
+    design: "cat.design",
+    photo: "cat.photo",
+    writing: "cat.writing",
+    product: "cat.product",
+    code: "cat.code",
+    other: "cat.other"
+  };
+  var LEGACY_CATEGORY = { systems: "code", web: "product", tools: "code", photo: "photo", design: "design", writing: "writing", product: "product", code: "code", other: "other" };
 
-  function el(tag, props, children) {
-    var node = document.createElement(tag);
-    if (props) {
-      Object.keys(props).forEach(function (key) {
-        var value = props[key];
-        if (value === null || value === undefined || value === false) return;
-        if (key === "class") node.className = value;
-        else if (key === "text") node.textContent = value;
-        else if (key === "html") node.innerHTML = value;
-        else if (key === "style") node.setAttribute("style", value);
-        else if (key.slice(0, 2) === "on") node.addEventListener(key.slice(2), value);
-        else node.setAttribute(key, value === true ? "" : value);
-      });
-    }
-    (children || []).forEach(function (child) {
-      if (child === null || child === undefined || child === false) return;
-      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  var state = {
+    lang: "en",
+    formLang: "en",
+    theme: "dark",
+    draft: starterProfile(),
+    profile: starterProfile(),
+    validation: null,
+    engine: null,
+    engineError: null,
+    wasmBytes: null,
+    lastFocus: null,
+    fromUrl: false,
+    autosave: "saved",
+    renderedOnce: false,
+    lightbox: null
+  };
+
+  var standalone = Boolean(root.__LYN_STANDALONE__);
+  if (standalone) document.documentElement.setAttribute("data-standalone", "");
+
+  function t(key) {
+    var table = I18N[state.lang] || I18N.en;
+    return table[key] || I18N.en[key] || key;
+  }
+
+  function localized(profile, base) {
+    var suffix = state.lang === "id" ? "Id" : "En";
+    var primary = profile[base + suffix];
+    if (primary) return primary;
+    return profile[base + (suffix === "Id" ? "En" : "Id")] || "";
+  }
+
+  function statusLabel(profile) {
+    return t(STATUS_KEYS[profile.availability] || "status.open");
+  }
+
+  function categoryLabel(category) {
+    return t(CATEGORY_KEYS[category] || "cat.other");
+  }
+
+  function initialsOf(profile) {
+    return profile.monogram || profile.initials || UI.initialsOf(profile.name);
+  }
+
+  function normalizeProfile(profile) {
+    var out = UI.clone(profile || {});
+    [
+      "name", "roleEn", "roleId", "availability", "availabilityNote", "email", "location",
+      "monogram", "avatar", "hero", "headlineEn", "headlineId", "bioEn", "bioId", "template"
+    ].forEach(function (key) {
+      if (typeof out[key] !== "string") out[key] = "";
     });
-    return node;
-  }
+    if (!Templates.meta(out.template) || Templates.meta(out.template).id !== out.template) out.template = "glass";
+    if (!STATUS_KEYS[out.availability]) out.availability = "open";
+    out.avatar = UI.safeImage(out.avatar);
+    out.hero = UI.safeImage(out.hero);
 
-  function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
-
-  function debounce(fn, wait) {
-    var timer = null;
-    return function () {
-      var args = arguments;
-      var self = this;
-      clearTimeout(timer);
-      timer = setTimeout(function () { fn.apply(self, args); }, wait);
+    var sections = out.sections && typeof out.sections === "object" ? out.sections : {};
+    out.sections = {
+      about: sections.about !== false,
+      work: sections.work !== false,
+      skills: sections.skills !== false,
+      timeline: sections.timeline !== false,
+      contact: sections.contact !== false
     };
-  }
 
-  function slug(text) {
-    return String(text || "portfolio").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "portfolio";
-  }
+    out.links = (Array.isArray(out.links) ? out.links : []).map(function (link) {
+      return link && typeof link === "object"
+        ? { label: String(link.label || ""), url: String(link.url || "") }
+        : null;
+    }).filter(Boolean);
 
-  function safeHref(url) {
-    return /^https?:\/\/[^\s]+$/i.test(String(url || "").trim()) ? String(url).trim() : "";
-  }
+    out.skills = (Array.isArray(out.skills) ? out.skills : []).map(function (skill) {
+      if (!skill || typeof skill !== "object") return null;
+      var level = Math.max(1, Math.min(5, Number(skill.level) || 3));
+      return { name: String(skill.name || ""), level: level };
+    }).filter(function (skill) { return skill && skill.name; });
 
-  function prefersReducedMotion() {
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
+    out.projects = (Array.isArray(out.projects) ? out.projects : []).map(function (project) {
+      if (!project || typeof project !== "object") return null;
+      var category = LEGACY_CATEGORY[String(project.category || "").toLowerCase()] || "other";
+      return {
+        title: String(project.title || ""),
+        category: category,
+        year: String(project.year || ""),
+        summaryEn: String(project.summaryEn || ""),
+        summaryId: String(project.summaryId || ""),
+        detailEn: String(project.detailEn || ""),
+        detailId: String(project.detailId || ""),
+        stack: (Array.isArray(project.stack) ? project.stack : []).map(function (item) { return String(item || ""); }).filter(Boolean),
+        images: (Array.isArray(project.images) ? project.images : []).map(UI.safeImage).filter(Boolean),
+        live: UI.safeHref(project.live),
+        repo: UI.safeHref(project.repo)
+      };
+    }).filter(function (project) { return project && project.title; });
 
-  function b64url(bytes) {
-    var binary = "";
-    var step = 0x8000;
-    for (var i = 0; i < bytes.length; i += step) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-    }
-    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  }
+    out.timeline = (Array.isArray(out.timeline) ? out.timeline : []).map(function (entry) {
+      if (!entry || typeof entry !== "object") return null;
+      return {
+        period: String(entry.period || ""),
+        titleEn: String(entry.titleEn || ""),
+        titleId: String(entry.titleId || ""),
+        org: String(entry.org || ""),
+        detailEn: String(entry.detailEn || ""),
+        detailId: String(entry.detailId || "")
+      };
+    }).filter(Boolean);
 
-  function unb64url(text) {
-    var padded = text.replace(/-/g, "+").replace(/_/g, "/");
-    while (padded.length % 4) padded += "=";
-    var binary = atob(padded);
-    var out = new Uint8Array(binary.length);
-    for (var i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
     return out;
   }
 
-  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function toWire(profile) {
+    var pairs = [];
+    function put(key, value) {
+      pairs.push([key, value === null || value === undefined ? "" : String(value)]);
+    }
+    put("name", profile.name);
+    put("role_en", profile.roleEn);
+    put("role_id", profile.roleId);
+    put("availability", profile.availability);
+    put("availability_note", profile.availabilityNote);
+    put("email", profile.email);
+    put("location", profile.location);
+    put("monogram", profile.monogram);
+    put("template", profile.template);
+    put("sections", Object.keys(profile.sections || {}).filter(function (key) { return profile.sections[key]; }).join(",") || "none");
+    put("avatar", UI.imageDescriptor(profile.avatar));
+    put("hero", UI.imageDescriptor(profile.hero));
+    put("headline_en", profile.headlineEn);
+    put("headline_id", profile.headlineId);
+    put("bio_en", profile.bioEn);
+    put("bio_id", profile.bioId);
+    put("links", JSON.stringify((profile.links || []).map(function (link) {
+      return [link.label || "", link.url || ""];
+    })));
+    put("skills", JSON.stringify((profile.skills || []).map(function (skill) {
+      return [skill.name || "", Number(skill.level) || 0];
+    })));
+    put("projects", JSON.stringify((profile.projects || []).map(function (project) {
+      return [
+        project.title || "", project.category || "", project.year || "",
+        project.summaryEn || "", project.summaryId || "",
+        project.detailEn || "", project.detailId || "",
+        (project.stack || []).join(", "), project.live || "", project.repo || "",
+        JSON.stringify((project.images || []).map(UI.imageDescriptor))
+      ];
+    })));
+    put("timeline", JSON.stringify((profile.timeline || []).map(function (entry) {
+      return [entry.period || "", entry.titleEn || "", entry.titleId || "", entry.org || "", entry.detailEn || "", entry.detailId || ""];
+    })));
+    return pairs;
+  }
+
+  /* -------------------------------------------------------------- theme -- */
+
+  function applyTheme(next, persist, event) {
+    var value = next === "light" ? "light" : "dark";
+    function change() {
+      state.theme = value;
+      document.documentElement.setAttribute("data-theme", value);
+      var button = document.querySelector("[data-theme-toggle]");
+      if (button) {
+        button.setAttribute("aria-pressed", value === "light" ? "true" : "false");
+        button.setAttribute("aria-label", t("theme.toggle"));
+        button.title = t("theme.toggle");
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (meta) {
+        meta.setAttribute("content", value === "light" ? "#F4F1EA" : "#08080A");
+      });
+      if (persist) UI.writeStored(THEME_KEY, value);
+    }
+    if (event && !UI.prefersReducedMotion() && document.startViewTransition) {
+      var x = event.clientX || window.innerWidth - 60;
+      var y = event.clientY || 40;
+      var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      var applied = false;
+      var apply = function () {
+        if (applied) return;
+        applied = true;
+        change();
+      };
+      try {
+        var transition = document.startViewTransition(apply);
+        transition.ready.then(function () {
+          document.documentElement.animate(
+            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius + "px at " + x + "px " + y + "px)"] },
+            { duration: 480, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+          );
+        }).catch(function () { /* older engines */ });
+        // A skipped transition must not leave the theme half-applied.
+        setTimeout(apply, 80);
+      } catch (err) {
+        apply();
+      }
+    } else {
+      change();
+    }
+  }
+
+  function toggleTheme(event) {
+    applyTheme(state.theme === "dark" ? "light" : "dark", true, event);
+  }
+
+  function applyLanguage(next, persist, syncForm) {
+    state.lang = next === "id" ? "id" : "en";
+    document.documentElement.setAttribute("lang", state.lang);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (node) {
+      var key = node.getAttribute("data-i18n");
+      if (key) node.textContent = t(key);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (node) {
+      var key = node.getAttribute("data-i18n-aria");
+      if (key) node.setAttribute("aria-label", t(key));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-lang") === state.lang));
+    });
+    if (syncForm) {
+      state.formLang = state.lang;
+      UI.writeStored(FORM_LANG_KEY, state.formLang);
+    }
+    if (persist) UI.writeStored(LANG_KEY, state.lang);
+    setEngineStatus(document.body.getAttribute("data-engine") || "loading");
+    buildTemplatePop();
+    render(state.profile);
+    if (root.LynEditor) root.LynEditor.refreshAll();
+  }
+
+  function setEngineStatus(kind) {
+    var box = document.querySelector("[data-engine-status]");
+    var label = document.querySelector("[data-engine-label]");
+    var hint = document.querySelector("[data-engine-hint]");
+    if (box) box.setAttribute("data-state", kind);
+    if (label) {
+      if (kind === "ready") label.textContent = t("editor.engineReady");
+      else if (kind === "failed") label.textContent = t("editor.engineFailed");
+      else label.textContent = t("editor.engineLoading");
+    }
+    if (hint) hint.hidden = kind !== "failed";
+  }
+
+  async function bootEngine() {
+    setEngineStatus("loading");
+    try {
+      if (root.__LYN_WASM_B64__) {
+        state.wasmBytes = root.LynCore.fromBase64(root.__LYN_WASM_B64__);
+        state.engine = await root.LynCore.load(state.wasmBytes);
+      } else {
+        var response = await fetch("dist/portfolio_core.wasm");
+        if (!response.ok) throw new Error("engine request failed");
+        state.wasmBytes = await response.arrayBuffer();
+        state.engine = await root.LynCore.load(state.wasmBytes);
+      }
+      state.engineError = null;
+      document.body.setAttribute("data-engine", "ready");
+      setEngineStatus("ready");
+      await validateNow();
+    } catch (err) {
+      state.engine = null;
+      state.engineError = err;
+      document.body.setAttribute("data-engine", "failed");
+      setEngineStatus("failed");
+      updateValidity();
+    }
+  }
+
+  var validationSeq = 0;
+  async function validateNow() {
+    if (!state.engine) {
+      updateValidity();
+      return;
+    }
+    var seq = ++validationSeq;
+    try {
+      var result = await state.engine.validate(toWire(state.draft));
+      if (seq !== validationSeq) return;
+      state.validation = result;
+      state.profile = normalizeProfile(UI.attachImages(result.profile, state.draft));
+      render(state.profile);
+      renderIssues(result);
+    } catch (err) {
+      if (seq !== validationSeq) return;
+      state.validation = null;
+      renderIssues({ errors: [{ field: "engine", code: "engine_failed", message: String(err && err.message || err) }], warnings: [] });
+      updateValidity();
+    }
+  }
+  var validateSoon = UI.debounce(validateNow, 170);
+
+  /* -------------------------------------------------------------- toast -- */
 
   var toastTimer = null;
   function toast(message) {
-    var node = $("[data-toast]");
+    var node = document.querySelector("[data-toast]");
     if (!node) return;
     node.textContent = message;
     node.classList.add("is-visible");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { node.classList.remove("is-visible"); }, 2600);
+    toastTimer = setTimeout(function () { node.classList.remove("is-visible"); }, 2800);
   }
 
   function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text);
-    }
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
     return new Promise(function (resolve, reject) {
       var area = document.createElement("textarea");
       area.value = text;
@@ -497,474 +923,368 @@
     });
   }
 
-  /* --------------------------------------------------------------- state -- */
-
-  var state = {
-    lang: "en",
-    formLang: "en",
-    theme: "dark",
-    profile: starterProfile(),
-    draft: starterProfile(),
-    validation: null,
-    engine: null,
-    engineError: null,
-    filter: "all",
-    lastFocus: null,
-    cssText: null,
-    coreText: null,
-    appText: null,
-    wasmBytes: null
-  };
-
-  var standalone = Boolean(window.__LYN_STANDALONE__);
-  if (standalone) document.documentElement.setAttribute("data-standalone", "");
-
-  function t(key) {
-    var table = I18N[state.lang] || I18N.en;
-    return table[key] || I18N.en[key] || key;
+  function copyEmail() {
+    if (!state.profile.email) return;
+    copyText(state.profile.email).then(function () { toast(t("toast.email")); }).catch(function () { toast(t("toast.copyFail")); });
   }
 
-  function localized(profile, base) {
-    var suffix = state.lang === "id" ? "Id" : "En";
-    var primary = profile[base + suffix];
-    if (primary) return primary;
-    return profile[base + (suffix === "Id" ? "En" : "Id")] || "";
+  /* ---------------------------------------------------------- autosave -- */
+
+  function saveDraft() {
+    if (standalone) return;
+    state.autosave = "saving";
+    var ok = UI.writeStored(DRAFT_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), profile: state.draft }));
+    state.autosave = ok ? "saved" : "full";
+    if (!ok) toast(t("toast.storageFull"));
   }
+  var saveSoon = UI.debounce(saveDraft, 550);
 
-  I18N.en["theme.toggle"] = "Toggle theme";
-  I18N.id["theme.toggle"] = "Ganti tema";
-
-  /* --------------------------------------------------------------- theme -- */
-
-  function applyTheme(next, persist) {
-    state.theme = next;
-    document.documentElement.setAttribute("data-theme", next);
-    var button = $("#theme-toggle");
-    if (button) {
-      button.setAttribute("aria-pressed", next === "light" ? "true" : "false");
-      button.setAttribute("aria-label", t("theme.toggle"));
-      button.title = t("theme.toggle");
-    }
-    $$('meta[name="theme-color"]').forEach(function (meta) {
-      meta.setAttribute("content", next === "light" ? "#F4F4F6" : "#060608");
-    });
-    if (persist) {
-      try { localStorage.setItem(THEME_KEY, next); } catch (err) { /* private mode */ }
-    }
-  }
-
-  function toggleTheme(event) {
-    var next = state.theme === "dark" ? "light" : "dark";
-    var reduce = prefersReducedMotion();
-
-    if (!document.startViewTransition || reduce) {
-      document.documentElement.classList.add("theme-switching");
-      applyTheme(next, true);
-      setTimeout(function () {
-        document.documentElement.classList.remove("theme-switching");
-      }, 520);
-      return;
-    }
-
-    var x = event && event.clientX ? event.clientX : window.innerWidth - 60;
-    var y = event && event.clientY ? event.clientY : 40;
-    var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-    var transition = document.startViewTransition(function () { applyTheme(next, true); });
-    transition.ready.then(function () {
-      document.documentElement.animate(
-        { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius + "px at " + x + "px " + y + "px)"] },
-        { duration: 520, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
-      );
-    }).catch(function () { /* older engines */ });
-  }
-
-  var specularFrame = 0;
-  function trackSpecular(event) {
-    if (specularFrame) return;
-    specularFrame = requestAnimationFrame(function () {
-      specularFrame = 0;
-      var target = event.target && event.target.closest ? event.target.closest(".glass") : null;
-      if (!target) return;
-      var box = target.getBoundingClientRect();
-      target.style.setProperty("--mx", (event.clientX - box.left).toFixed(0) + "px");
-      target.style.setProperty("--my", (event.clientY - box.top).toFixed(0) + "px");
-    });
-  }
-
-  /* ------------------------------------------------------------ language -- */
-
-  function applyLanguage(next, persist) {
-    state.lang = next === "id" ? "id" : "en";
-    document.documentElement.setAttribute("lang", state.lang);
-    $$("[data-i18n]").forEach(function (node) {
-      var key = node.getAttribute("data-i18n");
-      if (key) node.textContent = t(key);
-    });
-    $$("[data-lang]").forEach(function (button) {
-      button.setAttribute("aria-pressed", String(button.getAttribute("data-lang") === state.lang));
-    });
-    if (persist) {
-      try { localStorage.setItem(LANG_KEY, state.lang); } catch (err) { /* ignore */ }
-    }
-    setEngineStatus(document.body.getAttribute("data-engine") || "loading");
-    render(state.profile);
-    if (state.validation) renderIssues(state.validation);
-  }
-
-  /* -------------------------------------------------------------- engine -- */
-
-  function setEngineStatus(kind) {
-    var box = $("[data-engine-status]");
-    var label = $("[data-engine-label]");
-    if (!box || !label) return;
-    box.setAttribute("data-state", kind);
-    if (kind === "ready") label.textContent = t("editor.engineReady");
-    else if (kind === "failed") label.textContent = t("editor.engineFailed");
-    else label.textContent = t("editor.engineLoading");
-  }
-
-  async function bootEngine() {
-    setEngineStatus("loading");
+  function loadStoredDraft() {
+    var raw = UI.readStored(DRAFT_KEY, "");
+    if (!raw) return null;
     try {
-      if (window.__LYN_WASM_B64__) {
-        var bytes = LynCore.fromBase64(window.__LYN_WASM_B64__);
-        state.wasmBytes = bytes;
-        state.engine = await LynCore.load(bytes);
-      } else {
-        var response = await fetch("dist/portfolio_core.wasm");
-        if (!response.ok) throw new Error("engine request failed");
-        state.wasmBytes = await response.arrayBuffer();
-        state.engine = await LynCore.load(state.wasmBytes);
-      }
-      state.engineError = null;
-      setEngineStatus("ready");
-      document.body.setAttribute("data-engine", "ready");
-      await validateNow();
+      var data = JSON.parse(raw);
+      return normalizeProfile(data && data.profile ? data.profile : data);
     } catch (err) {
-      state.engine = null;
-      state.engineError = err;
-      setEngineStatus("failed");
-      document.body.setAttribute("data-engine", "failed");
-      updateShareState();
+      return null;
     }
   }
 
-  /* ---------------------------------------------------------- wire format -- */
 
-  function toWire(profile) {
-    var pairs = [];
-    function put(key, value) { pairs.push([key, value === null || value === undefined ? "" : String(value)]); }
-    put("name", profile.name);
-    put("role_en", profile.roleEn);
-    put("role_id", profile.roleId);
-    put("availability", profile.availability);
-    put("availability_note", profile.availabilityNote);
-    put("email", profile.email);
-    put("location", profile.location);
-    put("monogram", profile.monogram);
-    put("avatar", profile.avatar);
-    put("hero", profile.hero);
-    put("headline_en", profile.headlineEn);
-    put("headline_id", profile.headlineId);
-    put("bio_en", profile.bioEn);
-    put("bio_id", profile.bioId);
-    put("links", JSON.stringify((profile.links || []).map(function (link) {
-      return [link.label || "", link.url || ""];
-    })));
-    put("skills", JSON.stringify((profile.skills || []).map(function (skill) {
-      return [skill.name || "", Number(skill.level) || 0];
-    })));
-    put("projects", JSON.stringify((profile.projects || []).map(function (project) {
-      return [
-        project.title || "", project.category || "", project.year || "",
-        project.summaryEn || "", project.summaryId || "",
-        project.detailEn || "", project.detailId || "",
-        (project.stack || []).join(", "), project.live || "", project.repo || ""
-      ];
-    })));
-    put("timeline", JSON.stringify((profile.timeline || []).map(function (entry) {
-      return [entry.period || "", entry.titleEn || "", entry.titleId || "", entry.org || "", entry.detailEn || "", entry.detailId || ""];
-    })));
-    return pairs;
-  }
+  /* ------------------------------------------------------------- render -- */
 
-  function normalizeClient(profile) {
-    var out = clone(profile || {});
-    ["name", "roleEn", "roleId", "availability", "availabilityNote", "email", "location",
-      "monogram", "avatar", "hero", "headlineEn", "headlineId", "bioEn", "bioId"].forEach(function (key) {
-      if (typeof out[key] !== "string") out[key] = "";
-    });
-    out.links = Array.isArray(out.links) ? out.links : [];
-    out.skills = Array.isArray(out.skills) ? out.skills : [];
-    out.projects = Array.isArray(out.projects) ? out.projects : [];
-    out.timeline = Array.isArray(out.timeline) ? out.timeline : [];
-    if (!STATUS_KEYS[out.availability]) out.availability = "open";
-    return out;
-  }
+  function render(profile, options) {
+    options = options || {};
+    profile = normalizeProfile(profile);
+    state.profile = profile;
+    state.draft.template = profile.template;
 
-  var validationSeq = 0;
-  async function validateNow() {
-    if (!state.engine) return;
-    var seq = ++validationSeq;
-    try {
-      var result = await state.engine.validate(toWire(state.draft));
-      if (seq !== validationSeq) return;
-      state.validation = result;
-      state.profile = normalizeClient(result.profile);
-      render(state.profile);
-      renderIssues(result);
-      updateShareState();
-    } catch (err) {
-      if (seq !== validationSeq) return;
-      state.validation = null;
-      renderIssues({ errors: [{ field: "engine", code: "engine_failed", message: String(err && err.message || err) }], warnings: [] });
-      updateShareState();
-    }
-  }
-  var validateSoon = debounce(validateNow, 150);
+    document.documentElement.setAttribute("data-template", profile.template);
+    document.body.setAttribute("data-template", profile.template);
 
-  /* -------------------------------------------------------------- render -- */
-
-  function setText(selector, value) {
-    $$(selector).forEach(function (node) { node.textContent = value || ""; });
-  }
-
-  function statusLabel(profile) {
-    return t(STATUS_KEYS[profile.availability] || "status.open");
-  }
-
-  function render(profile) {
-    profile = normalizeClient(profile);
-    var name = profile.name || "Your name";
     var role = localized(profile, "role");
-    var headline = localized(profile, "headline");
-    var bio = localized(profile, "bio");
-    var initials = profile.initials || profile.monogram || "";
-    if (!initials) {
-      initials = name.split(/\s+/).slice(0, 2).map(function (word) { return word.charAt(0); }).join("").toUpperCase();
-    }
-    var mono = (profile.monogram || initials || "LY").slice(0, 2).toUpperCase();
-
-    document.title = name + (role ? " — " + role : "");
-    var description = $('meta[name="description"]');
-    if (description) description.setAttribute("content", bio.slice(0, 180) || "A personal portfolio built with Lyn.");
-    var ogTitle = $('meta[property="og:title"]');
+    document.title = profile.name + (role ? " — " + role : "");
+    var description = document.querySelector('meta[name="description"]');
+    if (description) description.setAttribute("content", localized(profile, "bio").slice(0, 180) || "A personal portfolio built with Lyn.");
+    var ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) ogTitle.setAttribute("content", document.title);
 
-    setText('[data-bind="name"]', name);
-    setText('[data-bind="role"]', role);
-    setText('[data-bind="headline"]', headline);
-    setText('[data-bind="bio"]', bio);
-    setText('[data-bind="bioLong"]', bio);
-    setText('[data-bind="email"]', profile.email);
-    setText('[data-bind="location"]', profile.location || "—");
-    setText('[data-bind="status"]', statusLabel(profile));
-    setText('[data-bind="statusNote"]', profile.availabilityNote);
-    setText('[data-bind="initials"]', initials || "LY");
-    setText('[data-bind="monogram"]', mono);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-bind='name']"), function (node) { node.textContent = profile.name; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-bind='role']"), function (node) { node.textContent = role; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-bind='email']"), function (node) { node.textContent = profile.email; });
 
-    $$('[data-bind-href="email"]').forEach(function (node) {
-      node.setAttribute("href", profile.email ? "mailto:" + profile.email : "#contact");
-    });
-
-    var brandMark = $(".brand-mark");
+    var brandMark = document.querySelector("[data-brand-mark]");
     if (brandMark) {
-      var avatar = safeHref(profile.avatar);
-      if (avatar) {
+      if (profile.avatar) {
         brandMark.classList.add("has-avatar");
-        brandMark.style.backgroundImage = 'url("' + avatar.replace(/"/g, "%22") + '")';
+        brandMark.style.backgroundImage = 'url("' + profile.avatar.replace(/"/g, "%22") + '")';
         brandMark.textContent = "";
       } else {
         brandMark.classList.remove("has-avatar");
         brandMark.style.backgroundImage = "";
-        brandMark.textContent = mono;
+        brandMark.textContent = initialsOf(profile);
       }
     }
 
-    var pill = $("[data-status-pill]");
-    if (pill) pill.setAttribute("data-status", profile.availability);
+    var meta = Templates.meta(profile.template);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-template-label]"), function (node) {
+      node.textContent = meta.num + " · " + Templates.label(meta, state.lang, "name");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-template-open]"), function (node) {
+      node.setAttribute("aria-label", t("nav.templates") + ": " + Templates.label(meta, state.lang, "name"));
+    });
 
-    renderHeroImage(profile);
-    renderLinks(profile);
-    renderProjects(profile);
-    renderSkills(profile);
-    renderTimeline(profile);
+    var stage = document.querySelector("#stage");
+    var ctx = {
+      t: t,
+      localized: localized,
+      statusLabel: statusLabel,
+      categoryLabel: categoryLabel,
+      el: UI.el,
+      safeHref: UI.safeHref,
+      openProject: openProject,
+      openLightbox: openLightbox
+    };
+    var next = Templates.render(profile.template, profile, ctx);
 
-    var nowChip = $(".frame-chip .chip-value");
-    if (nowChip) nowChip.textContent = profile.availabilityNote || statusLabel(profile);
-  }
-
-  function renderHeroImage(profile) {
-    var img = $("[data-bind-src='hero']");
-    var media = img && img.closest(".frame-media");
-    if (!img || !media) return;
-    var src = safeHref(profile.hero);
-    if (src) {
-      if (img.getAttribute("src") !== src) {
-        img.classList.remove("is-ready");
-        img.setAttribute("src", src);
-        img.addEventListener("load", function () { img.classList.add("is-ready"); }, { once: true });
-        img.addEventListener("error", function () {
-          img.removeAttribute("src");
-          img.classList.remove("is-ready");
-          media.classList.remove("has-image");
-        }, { once: true });
+    var swap = function () {
+      UI.clear(stage);
+      stage.appendChild(next);
+      updateNav(profile);
+      markReveals();
+      observeReveals();
+    };
+    if (options.animate && stage && document.startViewTransition && !UI.prefersReducedMotion()) {
+      var applied = false;
+      var apply = function () {
+        if (applied) return;
+        applied = true;
+        swap();
+      };
+      try {
+        var transition = document.startViewTransition(apply);
+        // A skipped transition must still put the new template on screen.
+        transition.finished.then(apply, apply);
+      } catch (err) {
+        apply();
       }
-      media.classList.add("has-image");
-      img.alt = profile.name ? "Portrait of " + profile.name : "Portrait";
-    } else {
-      img.removeAttribute("src");
-      img.classList.remove("is-ready");
-      media.classList.remove("has-image");
-      img.alt = "";
+    } else if (stage) {
+      swap();
     }
+
+    updateValidity();
+    state.renderedOnce = true;
   }
 
-  function renderLinks(profile) {
-    $$('[data-list="links"]').forEach(function (list) {
-      clear(list);
-      (profile.links || []).forEach(function (link) {
-        var href = safeHref(link.url);
-        if (!href) return;
-        list.appendChild(el("li", null, [
-          el("a", { href: href, rel: "noopener noreferrer", target: "_blank" }, [link.label || href])
-        ]));
+  function updateNav(profile) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-nav-section]"), function (link) {
+      var key = link.getAttribute("data-nav-section");
+      var exists = document.querySelector("#" + key);
+      var visible = !profile.sections || profile.sections[key] !== false;
+      link.hidden = !visible || !exists;
+    });
+    var menu = document.querySelector("[data-nav]");
+    if (menu) menu.setAttribute("data-has-links", String(Array.prototype.some.call(menu.children, function (child) { return !child.hidden; })));
+  }
+
+  var revealObserver = null;
+  function markReveals() {
+    Array.prototype.forEach.call(document.querySelectorAll("#stage .tpl > *, #stage .work-card, #stage .bento-tile, #stage .rs-block, #stage .gal-tile, #stage .sp-case, #stage .sh-slide, #stage .term-window"), function (node) {
+      if (!node.classList.contains("reveal")) node.classList.add("reveal");
+    });
+  }
+
+  function observeReveals() {
+    var nodes = Array.prototype.slice.call(document.querySelectorAll(".reveal:not(.is-in)"));
+    if (UI.prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      nodes.forEach(function (node) { node.classList.add("is-in"); });
+      return;
+    }
+    if (revealObserver) revealObserver.disconnect();
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px -5% 0px", threshold: 0.05 });
+    }
+    nodes.forEach(function (node) { revealObserver.observe(node); });
+  }
+
+  function coreFieldKey(name) {
+    return {
+      role_en: "roleEn",
+      role_id: "roleId",
+      headline_en: "headlineEn",
+      headline_id: "headlineId",
+      bio_en: "bioEn",
+      bio_id: "bioId",
+      availability_note: "availabilityNote"
+    }[name] || name;
+  }
+
+  function renderIssues(result) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-error-for]"), function (node) {
+      node.textContent = "";
+      var field = node.closest(".field");
+      if (field) field.classList.remove("has-error");
+    });
+    var errors = (result && result.errors) || [];
+    var warnings = (result && result.warnings) || [];
+    errors.forEach(function (issue) {
+      var key = coreFieldKey(issue.field || "");
+      Array.prototype.forEach.call(document.querySelectorAll('[data-error-for="' + key + '"]'), function (node) {
+        node.textContent = issue.message || issue.code || "";
+        var field = node.closest(".field");
+        if (field) field.classList.add("has-error");
       });
     });
+    var box = document.querySelector("[data-issues]");
+    if (box) {
+      UI.clear(box);
+      box.hidden = !(errors.length || warnings.length);
+      errors.forEach(function (issue) {
+        box.appendChild(UI.el("p", null, [(issue.field ? issue.field + ": " : "") + (issue.message || issue.code)]));
+      });
+      warnings.forEach(function (issue) {
+        box.appendChild(UI.el("p", { class: "warn" }, [(issue.field ? issue.field + ": " : "") + (issue.message || issue.code)]));
+      });
+    }
+    updateValidity();
   }
 
-  function renderProjects(profile) {
-    var grid = $('[data-list="projects"]');
-    var empty = $("[data-empty]");
+  function updateValidity() {
+    var ok = Boolean(state.validation && state.validation.ok);
+    document.body.setAttribute("data-valid", ok ? "true" : "false");
+  }
+
+  function refresh() {
+    state.profile = normalizeProfile(state.draft);
+    render(state.profile);
+    validateSoon();
+    saveSoon();
+  }
+
+  /* ------------------------------------------------------------- drawer -- */
+
+  function openDrawer(tab) {
+    var drawer = document.querySelector("#customizer");
+    var backdrop = document.querySelector(".drawer-backdrop");
+    if (!drawer || !backdrop) return;
+    state.lastFocus = document.activeElement;
+    backdrop.hidden = false;
+    drawer.classList.add("is-open");
+    drawer.setAttribute("aria-hidden", "false");
+    document.body.classList.add("is-locked");
+    if (root.LynEditor) root.LynEditor.showTab(tab || "template");
+    var first = drawer.querySelector("input, textarea, select, button");
+    if (first) setTimeout(function () { first.focus(); }, 140);
+    document.addEventListener("keydown", drawerKeys);
+  }
+
+  function closeDrawer() {
+    var drawer = document.querySelector("#customizer");
+    var backdrop = document.querySelector(".drawer-backdrop");
+    if (!drawer || !drawer.classList.contains("is-open")) return;
+    drawer.classList.remove("is-open");
+    drawer.setAttribute("aria-hidden", "true");
+    if (backdrop) backdrop.hidden = true;
+    document.body.classList.remove("is-locked");
+    document.removeEventListener("keydown", drawerKeys);
+    if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
+  }
+
+  function drawerKeys(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeDrawer();
+    }
+  }
+
+  /* ------------------------------------------------------- template pop -- */
+
+  function buildTemplatePop() {
+    var pop = document.querySelector("#template-pop");
+    if (!pop) return;
+    var grid = pop.querySelector("[data-template-grid]");
     if (!grid) return;
-    clear(grid);
-    var projects = (profile.projects || []).filter(function (project) {
-      return state.filter === "all" || project.category === state.filter;
-    });
-    if (empty) empty.hidden = projects.length > 0;
-
-    projects.forEach(function (project, index) {
-      var card = el("article", { class: "project-card glass" + (state.renderedOnce ? "" : " reveal") });
-      card.style.setProperty("--delay", index * 60 + "ms");
-      card.appendChild(el("div", { class: "project-top" }, [
-        el("span", { class: "project-cat" }, [t(CATEGORY_KEYS[project.category] || "work.web")]),
-        el("span", null, [project.year || ""])
-      ]));
-      card.appendChild(el("h3", null, [
-        el("button", {
-          class: "card-hit",
-          type: "button",
-          "aria-haspopup": "dialog",
-          onclick: function () { openProject(project); }
-        }, [project.title || "Untitled"])
-      ]));
-      card.appendChild(el("p", { class: "project-summary" }, [localized(project, "summary")]));
-      if (project.stack && project.stack.length) {
-        card.appendChild(el("ul", { class: "chip-row" }, project.stack.map(function (item) {
-          return el("li", { class: "chip" }, [item]);
-        })));
-      }
-      var links = el("span", { class: "project-links" });
-      if (safeHref(project.live)) {
-        links.appendChild(el("a", { href: safeHref(project.live), target: "_blank", rel: "noopener noreferrer" }, [t("work.live")]));
-      }
-      if (safeHref(project.repo)) {
-        links.appendChild(el("a", { href: safeHref(project.repo), target: "_blank", rel: "noopener noreferrer" }, [t("work.repo")]));
-      }
-      card.appendChild(el("div", { class: "project-foot" }, [
-        el("span", { class: "project-open" }, [
-          t("work.open"),
-          el("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, [
-            svgPath("M5 12h13M13 6l6 6-6 6")
-          ])
-        ]),
-        links
-      ]));
-      grid.appendChild(card);
-    });
-  }
-
-  function svgPath(d) {
-    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", d);
-    return path;
-  }
-
-  function renderSkills(profile) {
-    var list = $('[data-list="skills"]');
-    if (!list) return;
-    clear(list);
-    (profile.skills || []).forEach(function (skill) {
-      var level = Math.max(1, Math.min(5, Number(skill.level) || 3));
-      var bars = el("span", { class: "matrix-level", "aria-label": level + " of 5" });
-      for (var i = 1; i <= 5; i++) bars.appendChild(el("i", { class: i <= level ? "on" : "" }));
-      list.appendChild(el("li", null, [
-        el("span", { class: "matrix-name" }, [skill.name || ""]),
-        bars
-      ]));
-    });
-  }
-
-  function renderTimeline(profile) {
-    var list = $('[data-list="timeline"]');
-    if (!list) return;
-    clear(list);
-    (profile.timeline || []).forEach(function (entry) {
-      var item = el("li", null, [
-        el("span", { class: "timeline-period" }, [entry.period || ""]),
-        el("p", { class: "timeline-role" }, [localized(entry, "title")]),
-        el("p", { class: "timeline-org" }, [entry.org || ""])
+    UI.clear(grid);
+    Templates.list.forEach(function (entry) {
+      var button = UI.el("button", {
+        class: "pop-item",
+        type: "button",
+        "data-pop-template": entry.id
+      }, [
+        UI.el("span", { class: "pop-num" }, [entry.num]),
+        UI.el("span", { class: "pop-name" }, [Templates.label(entry, state.lang, "name")]),
+        UI.el("span", { class: "pop-blurb" }, [Templates.label(entry, state.lang, "blurb")])
       ]);
-      var detail = localized(entry, "detail");
-      if (detail) item.appendChild(el("p", { class: "timeline-detail" }, [detail]));
-      list.appendChild(item);
+      button.addEventListener("click", function () {
+        setTemplate(entry.id);
+        toggleTemplatePop(false);
+      });
+      grid.appendChild(button);
     });
   }
 
-  /* --------------------------------------------------------------- modal -- */
+  function toggleTemplatePop(force) {
+    var pop = document.querySelector("#template-pop");
+    var trigger = document.querySelector("[data-template-open]");
+    if (!pop) return;
+    var open = typeof force === "boolean" ? force : pop.hidden;
+    pop.hidden = !open;
+    if (trigger) trigger.setAttribute("aria-expanded", String(open));
+    Array.prototype.forEach.call(pop.querySelectorAll("[data-pop-template]"), function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-pop-template") === state.draft.template));
+    });
+  }
+
+  function setTemplate(id) {
+    var entry = Templates.meta(id);
+    if (!entry || entry.id !== id) return;
+    state.draft.template = id;
+    state.profile.template = id;
+    updateUrl();
+    render(state.profile, { animate: true });
+    validateSoon();
+    saveSoon();
+    if (root.LynEditor) root.LynEditor.refreshAll();
+    var pop = document.querySelector("#template-pop");
+    if (pop) toggleTemplatePop(false);
+  }
+
+  /* -------------------------------------------------------------- modal -- */
+
+  function fillParagraphs(node, text) {
+    UI.clear(node);
+    String(text || "").split(/\n\n+/).filter(Boolean).forEach(function (part) {
+      node.appendChild(UI.el("p", null, [part]));
+    });
+  }
 
   function openProject(project) {
-    var modal = $("#project-modal");
+    var modal = document.querySelector("#project-modal");
     if (!modal) return;
     state.lastFocus = document.activeElement;
-    setText('[data-modal-title]', project.title || "");
-    var cat = t(CATEGORY_KEYS[project.category] || "work.web");
-    setText('[data-modal-cat]', project.year ? cat + " · " + project.year : cat);
-    setText('[data-modal-summary]', localized(project, "summary"));
-    setText('[data-modal-detail]', localized(project, "detail"));
-
-    var stack = $('[data-modal-stack]');
-    if (stack) {
-      clear(stack);
-      (project.stack || []).forEach(function (item) {
-        stack.appendChild(el("li", { class: "chip" }, [item]));
-      });
+    var category = categoryLabel(project.category) + (project.year ? " · " + project.year : "");
+    var catNode = modal.querySelector("[data-modal-cat]");
+    var titleNode = modal.querySelector("[data-modal-title]");
+    var summaryNode = modal.querySelector("[data-modal-summary]");
+    var detailNode = modal.querySelector("[data-modal-detail]");
+    var stackNode = modal.querySelector("[data-modal-stack]");
+    var linksNode = modal.querySelector("[data-modal-links]");
+    var gallery = modal.querySelector("[data-modal-gallery]");
+    var countNode = modal.querySelector("[data-modal-count]");
+    if (catNode) catNode.textContent = category;
+    if (titleNode) titleNode.textContent = project.title || "";
+    if (summaryNode) summaryNode.textContent = localized(project, "summary");
+    if (detailNode) fillParagraphs(detailNode, localized(project, "detail"));
+    if (stackNode) {
+      UI.clear(stackNode);
+      (project.stack || []).forEach(function (item) { stackNode.appendChild(UI.el("li", { class: "chip" }, [item])); });
     }
-
-    var links = $('[data-modal-links]');
-    if (links) {
-      clear(links);
-      if (safeHref(project.live)) {
-        links.appendChild(el("a", { class: "btn btn-primary", href: safeHref(project.live), target: "_blank", rel: "noopener noreferrer" }, [t("work.live")]));
+    if (linksNode) {
+      UI.clear(linksNode);
+      if (UI.safeHref(project.live)) {
+        linksNode.appendChild(UI.el("a", { class: "btn btn-primary", href: UI.safeHref(project.live), target: "_blank", rel: "noopener noreferrer" }, [t("work.live")]));
       }
-      if (safeHref(project.repo)) {
-        links.appendChild(el("a", { class: "btn btn-quiet", href: safeHref(project.repo), target: "_blank", rel: "noopener noreferrer" }, [t("work.repo")]));
+      if (UI.safeHref(project.repo)) {
+        linksNode.appendChild(UI.el("a", { class: "btn btn-quiet", href: UI.safeHref(project.repo), target: "_blank", rel: "noopener noreferrer" }, [t("work.repo")]));
       }
-
     }
-
+    var images = (project.images || []).map(UI.safeImage).filter(Boolean);
+    if (countNode) countNode.textContent = images.length ? images.length + " " + t("work.photos") : "";
+    if (gallery) {
+      UI.clear(gallery);
+      if (images.length) {
+        images.forEach(function (src, index) {
+          var button = UI.el("button", { class: "modal-shot", type: "button", "aria-label": project.title + " " + (index + 1) }, [
+            UI.el("img", { src: src, alt: project.title, loading: "lazy", decoding: "async" })
+          ]);
+          button.addEventListener("click", function () { openLightbox(images, index, project.title); });
+          gallery.appendChild(button);
+        });
+      } else {
+        gallery.appendChild(UI.el("div", { class: "modal-shot modal-shot-empty", "aria-hidden": "true" }, [
+          UI.el("span", null, [UI.initialsOf(project.title)])
+        ]));
+      }
+    }
     modal.hidden = false;
-    document.body.style.overflow = "hidden";
-    var panel = $(".modal-panel", modal);
+    document.body.classList.add("is-locked");
+    var panel = modal.querySelector(".modal-panel");
     if (panel) panel.focus();
     document.addEventListener("keydown", modalKeys);
   }
 
   function closeProject() {
-    var modal = $("#project-modal");
+    var modal = document.querySelector("#project-modal");
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    document.body.style.overflow = "";
+    document.body.classList.remove("is-locked");
     document.removeEventListener("keydown", modalKeys);
     if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
   }
@@ -972,13 +1292,16 @@
   function modalKeys(event) {
     if (event.key === "Escape") {
       event.preventDefault();
-      closeProject();
+      if (state.lightbox) closeLightbox();
+      else closeProject();
       return;
     }
-    if (event.key !== "Tab") return;
-    var panel = $(".modal-panel");
-    if (!panel) return;
-    var focusable = $$('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])', panel);
+    if (event.key === "Tab") trapFocus(document.querySelector("#project-modal .modal-panel"), event);
+  }
+
+  function trapFocus(container, event) {
+    if (!container) return;
+    var focusable = Array.prototype.slice.call(container.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"));
     if (!focusable.length) return;
     var first = focusable[0];
     var last = focusable[focusable.length - 1];
@@ -991,654 +1314,409 @@
     }
   }
 
-  /* -------------------------------------------------------------- issues -- */
+  /* ------------------------------------------------------------ lightbox -- */
 
-  function renderIssues(result) {
-    var errors = (result && result.errors) || [];
-    var warnings = (result && result.warnings) || [];
-
-    $$("[data-error-for]").forEach(function (node) {
-      node.textContent = "";
-      var field = node.closest(".field");
-      if (field) field.classList.remove("has-error");
-    });
-
-    errors.forEach(function (issue) {
-      var node = document.querySelector('[data-error-for="' + issue.field + '"]');
-      if (node && !node.textContent) {
-        node.textContent = issue.message;
-        var field = node.closest(".field");
-        if (field) field.classList.add("has-error");
-      }
-    });
-
-    var box = $("[data-issues]");
-    if (!box) return;
-    clear(box);
-    if (!errors.length && !warnings.length) {
-      box.hidden = true;
-      return;
-    }
+  function openLightbox(images, index, title) {
+    var box = document.querySelector("#lightbox");
+    if (!box || !images || !images.length) return;
+    if (!state.lightbox) state.lastFocus = document.activeElement;
+    state.lightbox = { images: images.map(UI.safeImage).filter(Boolean), index: index || 0, title: title || "" };
+    if (!state.lightbox.images.length) return;
     box.hidden = false;
-    errors.forEach(function (issue) {
-      box.appendChild(el("p", null, [issue.message]));
-    });
-    warnings.forEach(function (issue) {
-      box.appendChild(el("p", { class: "warn" }, [issue.message]));
-    });
+    document.body.classList.add("is-locked");
+    updateLightbox();
+    var close = box.querySelector("[data-lb-close]");
+    if (close) close.focus();
+    document.addEventListener("keydown", lightboxKeys);
   }
 
-  function updateShareState() {
-    var ready = Boolean(state.engine) && Boolean(state.validation && state.validation.ok);
-    var share = $("[data-share]");
-    var download = $("[data-download]");
-    if (share) share.disabled = !ready;
-    if (download) download.disabled = !state.engine;
-    var body = document.body;
-    if (state.validation) {
-      body.setAttribute("data-valid", state.validation.ok ? "true" : "false");
+  function updateLightbox() {
+    var data = state.lightbox;
+    var box = document.querySelector("#lightbox");
+    if (!data || !box) return;
+    var image = box.querySelector("[data-lb-img]");
+    var caption = box.querySelector("[data-lb-caption]");
+    var counter = box.querySelector("[data-lb-counter]");
+    var thumbs = box.querySelector("[data-lb-thumbs]");
+    var prev = box.querySelector("[data-lb-prev]");
+    var next = box.querySelector("[data-lb-next]");
+    if (image) {
+      image.setAttribute("src", data.images[data.index]);
+      image.setAttribute("alt", data.title);
     }
-  }
-
-  /* ---------------------------------------------------------------- form -- */
-
-  var TEXT_FIELDS = {
-    name: { label: "field.name", type: "text", maxlength: 60 },
-    role: { label: "field.role", type: "text", maxlength: 80 },
-    headline: { label: "field.headline", type: "text", maxlength: 120 },
-    bio: { label: "field.bio", type: "textarea", maxlength: 900 },
-    monogram: { label: "field.monogram", type: "text", maxlength: 2 },
-    email: { label: "field.email", type: "email", maxlength: 120 },
-    location: { label: "field.location", type: "text", maxlength: 60 },
-    availability_note: { label: "field.statusNote", type: "text", maxlength: 48 },
-    avatar: { label: "field.avatar", type: "url", placeholder: "https://…" },
-    hero: { label: "field.hero", type: "url", placeholder: "https://…" }
-  };
-
-  function langKey(base, lang) { return base + (lang === "id" ? "Id" : "En"); }
-
-  function readValue(key, lang) {
-    if (lang) return state.draft[langKey(key, lang)] || "";
-    return state.draft[key] || "";
-  }
-
-  function writeValue(key, lang, value) {
-    if (lang) state.draft[langKey(key, lang)] = value;
-    else state.draft[key] = value;
-    refreshPreview();
-  }
-
-  function refreshPreview() {
-    state.profile = normalizeClient(state.draft);
-    render(state.profile);
-    validateSoon();
-  }
-
-  function makeTextInput(key, spec, lang) {
-    var input = el(spec.type === "textarea" ? "textarea" : "input", {
-      id: "f-" + key + (lang ? "-" + lang : ""),
-      type: spec.type === "textarea" ? null : (spec.type || "text"),
-      maxlength: spec.maxlength || null,
-      placeholder: spec.placeholder || null,
-      autocomplete: spec.type === "email" ? "email" : "off",
-      spellcheck: spec.type === "url" ? "false" : "true"
-    });
-    input.value = readValue(key, lang);
-    input.addEventListener("input", function () {
-      writeValue(key, lang, input.value);
-    });
-    return input;
-  }
-
-  function textField(key, options, lang) {
-    options = options || {};
-    var spec = TEXT_FIELDS[key];
-    var wrap = el("div", { class: "field" });
-    wrap.appendChild(el("label", { for: "f-" + key + (lang ? "-" + lang : "") }, [t(options.label || spec.label)]));
-    wrap.appendChild(makeTextInput(key, spec, lang));
-    wrap.appendChild(el("span", { class: "field-error", "data-error-for": lang ? key + "_" + lang : key }));
-    return wrap;
-  }
-
-  function selectField(key, choices, options) {
-    var wrap = el("div", { class: "field" });
-    wrap.appendChild(el("label", { for: "f-" + key }, [t(options.label)]));
-    var select = el("select", { id: "f-" + key });
-    choices.forEach(function (choice) {
-      var option = el("option", { value: choice[0] }, [t(choice[1])]);
-      if (state.draft[key] === choice[0]) option.selected = true;
-      select.appendChild(option);
-    });
-    select.addEventListener("change", function () { writeValue(key, null, select.value); });
-    wrap.appendChild(select);
-    wrap.appendChild(el("span", { class: "field-error", "data-error-for": key }));
-    return wrap;
-  }
-
-  function section(legendKey, children) {
-    var set = el("fieldset", { class: "fieldset" });
-    set.appendChild(el("legend", null, [t(legendKey)]));
-    children.forEach(function (child) { set.appendChild(child); });
-    return set;
-  }
-
-  function repeatItemField(item, spec, onInput) {
-    var wrap = el("div", { class: "field" });
-    var id = "r-" + spec.key + "-" + Math.random().toString(36).slice(2, 8);
-    wrap.appendChild(el("label", { for: id }, [t(spec.label)]));
-    var input;
-    if (spec.choices) {
-      input = el("select", { id: id });
-      spec.choices.forEach(function (choice) {
-        var option = el("option", { value: choice[0] }, [t(choice[1])]);
-        if (String(item[spec.key]) === choice[0]) option.selected = true;
-        input.appendChild(option);
-      });
-      input.addEventListener("change", function () {
-        item[spec.key] = spec.numeric ? Number(input.value) : input.value;
-        onInput();
-      });
-    } else {
-      input = el(spec.type === "textarea" ? "textarea" : "input", {
-        id: id,
-        type: spec.type === "textarea" ? null : (spec.type || "text"),
-        maxlength: spec.maxlength || null,
-        placeholder: spec.placeholder || null,
-        spellcheck: spec.type === "url" ? "false" : "true"
-      });
-      if (spec.key === "stackText") {
-        input.value = Array.isArray(item.stack) ? item.stack.join(", ") : "";
-        input.addEventListener("input", function () {
-          item.stack = input.value.split(",").map(function (part) { return part.trim(); }).filter(Boolean);
-          onInput();
-        });
-      } else {
-        input.value = item[spec.key] === undefined || item[spec.key] === null ? "" : item[spec.key];
-        input.addEventListener("input", function () {
-          item[spec.key] = input.value;
-          onInput();
+    if (caption) caption.textContent = data.title;
+    if (counter) counter.textContent = (data.index + 1) + " / " + data.images.length;
+    if (prev) prev.disabled = data.images.length < 2;
+    if (next) next.disabled = data.images.length < 2;
+    if (thumbs) {
+      UI.clear(thumbs);
+      if (data.images.length > 1) {
+        data.images.forEach(function (src, index) {
+          var button = UI.el("button", {
+            class: "lb-thumb" + (index === data.index ? " is-active" : ""),
+            type: "button",
+            "aria-label": (index + 1) + " / " + data.images.length
+          }, [UI.el("img", { src: src, alt: "", loading: "lazy" })]);
+          button.addEventListener("click", function () {
+            state.lightbox.index = index;
+            updateLightbox();
+          });
+          thumbs.appendChild(button);
         });
       }
     }
-    wrap.appendChild(input);
-    return wrap;
   }
 
-  function repeatSection(config) {
-    var set = el("fieldset", { class: "fieldset" });
-    set.appendChild(el("legend", null, [t(config.legend)]));
-    set.appendChild(el("span", { class: "field-error", "data-error-for": config.listKey }));
-    var list = el("div", { class: "repeat" });
+  function stepLightbox(delta) {
+    var data = state.lightbox;
+    if (!data) return;
+    data.index = (data.index + delta + data.images.length) % data.images.length;
+    updateLightbox();
+  }
 
-    function rebuild() {
-      clear(list);
-      var items = state.draft[config.listKey] || [];
-      items.forEach(function (item, index) {
-        var box = el("div", { class: "repeat-item" });
-        box.appendChild(el("div", { class: "repeat-head" }, [
-          el("span", null, [t("field.item") + " " + (index + 1)]),
-          el("button", {
-            class: "repeat-remove",
-            type: "button",
-            onclick: function () {
-              state.draft[config.listKey].splice(index, 1);
-              rebuild();
-              refreshPreview();
-            }
-          }, [t("field.remove")])
-        ]));
-        config.fields.forEach(function (spec) {
-          box.appendChild(repeatItemField(item, spec, refreshPreview));
-        });
-        list.appendChild(box);
-      });
-      var add = el("button", { class: "repeat-add", type: "button" }, [t(config.addLabel)]);
-      add.addEventListener("click", function () {
-        if (!Array.isArray(state.draft[config.listKey])) state.draft[config.listKey] = [];
-        state.draft[config.listKey].push(clone(config.empty));
-        rebuild();
-        refreshPreview();
-      });
-      list.appendChild(add);
+  function closeLightbox() {
+    var box = document.querySelector("#lightbox");
+    if (!box || box.hidden) return;
+    box.hidden = true;
+    state.lightbox = null;
+    if (!document.querySelector("#project-modal:not([hidden])")) {
+      document.body.classList.remove("is-locked");
+      if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
     }
-
-    rebuild();
-    set.appendChild(list);
-    return set;
+    document.removeEventListener("keydown", lightboxKeys);
   }
 
-  function buildForm() {
-    var body = $("[data-form-body]");
-    if (!body) return;
-    clear(body);
-    var lang = state.formLang;
-
-    body.appendChild(section("field.identity", [
-      textField("name"),
-      textField("monogram"),
-      textField("email"),
-      textField("location")
-    ]));
-
-    body.appendChild(section("field.copy", [
-      textField("role", { label: "field.role" }, lang),
-      textField("headline", { label: "field.headline" }, lang),
-      textField("bio", { label: "field.bio" }, lang)
-    ]));
-
-    body.appendChild(section("field.availability", [
-      selectField("availability", [["open", "status.open"], ["limited", "status.limited"], ["closed", "status.closed"]], { label: "field.status" }),
-      textField("availability_note")
-    ]));
-
-    body.appendChild(section("field.images", [
-      textField("avatar"),
-      textField("hero")
-    ]));
-
-    body.appendChild(repeatSection({
-      legend: "field.links",
-      listKey: "links",
-      addLabel: "field.addLink",
-      empty: { label: "", url: "" },
-      fields: [
-        { key: "label", label: "field.label", type: "text", maxlength: 32 },
-        { key: "url", label: "field.url", type: "url", placeholder: "https://…" }
-      ]
-    }));
-
-    body.appendChild(repeatSection({
-      legend: "field.skills",
-      listKey: "skills",
-      addLabel: "field.addSkill",
-      empty: { name: "", level: 3 },
-      fields: [
-        { key: "name", label: "field.skill", type: "text", maxlength: 40 },
-        { key: "level", label: "field.level", choices: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]], numeric: true }
-      ]
-    }));
-
-    body.appendChild(repeatSection({
-      legend: "field.projects",
-      listKey: "projects",
-      addLabel: "field.addProject",
-      empty: {
-        title: "", category: "web", year: "", summaryEn: "", summaryId: "",
-        detailEn: "", detailId: "", stack: [], live: "", repo: ""
-      },
-      fields: [
-        { key: "title", label: "field.title", type: "text", maxlength: 80 },
-        { key: "category", label: "field.category", choices: [["systems", "work.systems"], ["web", "work.web"], ["tools", "work.tools"]] },
-        { key: "year", label: "field.year", type: "text", maxlength: 12 },
-        { key: "summary" + (lang === "id" ? "Id" : "En"), label: "field.summary", type: "text", maxlength: 220 },
-        { key: "detail" + (lang === "id" ? "Id" : "En"), label: "field.detail", type: "textarea", maxlength: 1200 },
-        { key: "stackText", label: "field.stack", type: "text", maxlength: 200 },
-        { key: "live", label: "field.live", type: "url", placeholder: "https://…" },
-        { key: "repo", label: "field.repo", type: "url", placeholder: "https://…" }
-      ]
-    }));
-
-    body.appendChild(repeatSection({
-      legend: "field.timeline",
-      listKey: "timeline",
-      addLabel: "field.addEntry",
-      empty: { period: "", titleEn: "", titleId: "", org: "", detailEn: "", detailId: "" },
-      fields: [
-        { key: "period", label: "field.period", type: "text", maxlength: 40 },
-        { key: "title" + (lang === "id" ? "Id" : "En"), label: "field.title", type: "text", maxlength: 80 },
-        { key: "org", label: "field.org", type: "text", maxlength: 80 },
-        { key: "detail" + (lang === "id" ? "Id" : "En"), label: "field.detail", type: "textarea", maxlength: 300 }
-      ]
-    }));
-
-    $$("[data-form-lang]").forEach(function (button) {
-      button.setAttribute("aria-pressed", String(button.getAttribute("data-form-lang") === lang));
-    });
-  }
-
-  /* --------------------------------------------------------------- share -- */
-
-  var FAVICON_DATA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23060608'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='12' fill='%23ffffff' text-anchor='middle'%3ELY%3C/text%3E%3C/svg%3E";
-
-  function bytesToBase64(bytes) {
-    var binary = "";
-    var step = 0x8000;
-    for (var i = 0; i < bytes.length; i += step) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-    }
-    return btoa(binary);
-  }
-
-  async function encodeProfile(profile) {
-    var bytes = new TextEncoder().encode(JSON.stringify(profile));
-    if (window.CompressionStream) {
-      try {
-        var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-        var packed = new Uint8Array(await new Response(stream).arrayBuffer());
-        return "1." + b64url(packed);
-      } catch (err) { /* fall back to plain base64 */ }
-    }
-    return "0." + b64url(bytes);
-  }
-
-  async function decodeHash() {
-    var match = /[#&]p=([01])\.([A-Za-z0-9\-_]+)/.exec(location.hash);
-    if (!match) return null;
-    var bytes = unb64url(match[2]);
-    if (match[1] === "1") {
-      if (!window.DecompressionStream) throw new Error("no decompression support");
-      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-    }
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }
-
-  async function share() {
-    if (!state.validation || !state.validation.ok) return;
-    var payload = await encodeProfile(state.profile);
-    if (payload.length > MAX_SHARE) {
-      toast(t("toast.linkLong"));
-      return;
-    }
-    var url = location.origin + location.pathname + location.search + "#p=" + payload;
-    try { history.replaceState(null, "", "#p=" + payload); } catch (err) { /* ignore */ }
-    copyText(url).then(function () { toast(t("toast.link")); }).catch(function () { toast(t("toast.linkManual")); });
-  }
-
-  async function fetchText(path) {
-    var response = await fetch(path, { cache: "force-cache" });
-    if (!response.ok) throw new Error("cannot read " + path);
-    return response.text();
-  }
-
-  async function buildStandalone() {
-    if (!state.cssText) state.cssText = await fetchText("assets/app.css");
-    if (!state.coreText) state.coreText = await fetchText("assets/lyn-core.js");
-    if (!state.appText) state.appText = await fetchText("assets/app.js");
-    if (!state.wasmBytes) throw new Error("engine bytes are not loaded");
-
-    var root = document.documentElement.cloneNode(true);
-    Array.prototype.forEach.call(
-      root.querySelectorAll('link[rel="stylesheet"], link[rel="preload"], link[rel="icon"], meta[http-equiv="Content-Security-Policy"], script'),
-      function (node) { node.remove(); }
-    );
-    Array.prototype.forEach.call(root.querySelectorAll("[data-editor-only], [data-open-customizer], .drawer-backdrop"), function (node) { node.remove(); });
-    root.className = "";
-    root.setAttribute("data-standalone", "");
-
-    var head = root.querySelector("head");
-    var style = document.createElement("style");
-    style.textContent = state.cssText;
-    head.appendChild(style);
-    var icon = document.createElement("link");
-    icon.setAttribute("rel", "icon");
-    icon.setAttribute("type", "image/svg+xml");
-    icon.setAttribute("href", FAVICON_DATA);
-    head.appendChild(icon);
-
-    var seed = JSON.stringify(state.profile).replace(/</g, "\\u003c");
-    var boot = document.createElement("script");
-    boot.textContent = "window.__LYN_STANDALONE__=true;window.__LYN_SEED__=" + seed +
-      ';window.__LYN_WASM_B64__="' + bytesToBase64(new Uint8Array(state.wasmBytes)) + '";';
-    var core = document.createElement("script");
-    core.textContent = state.coreText;
-    var app = document.createElement("script");
-    app.textContent = state.appText;
-
-    var body = root.querySelector("body");
-    body.appendChild(boot);
-    body.appendChild(core);
-    body.appendChild(app);
-
-    return "<!doctype html>\n" + root.outerHTML;
-  }
-
-  async function download() {
-    try {
-      var html = await buildStandalone();
-      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var link = document.createElement("a");
-      link.href = url;
-      link.download = slug(state.profile.name) + "-portfolio.html";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      toast(t("toast.download"));
-    } catch (err) {
-      toast(t("toast.downloadFail"));
-    }
-  }
-
-  function resetToStarter(announce) {
-    state.draft = starterProfile();
-    state.profile = normalizeClient(state.draft);
-    state.fromHash = false;
-    buildForm();
-    render(state.profile);
-    validateNow();
-    if (announce !== false) toast(t("toast.reset"));
-  }
-
-  /* --------------------------------------------------------------- drawer -- */
-
-  function openDrawer() {
-    var drawer = $("#customizer");
-    var backdrop = $(".drawer-backdrop");
-    if (!drawer || !backdrop) return;
-    state.lastFocus = document.activeElement;
-    backdrop.hidden = false;
-    drawer.classList.add("is-open");
-    drawer.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-    var first = drawer.querySelector("input, textarea, select, button");
-    if (first) setTimeout(function () { first.focus(); }, 140);
-    document.addEventListener("keydown", drawerKeys);
-  }
-
-  function closeDrawer() {
-    var drawer = $("#customizer");
-    var backdrop = $(".drawer-backdrop");
-    if (!drawer || !drawer.classList.contains("is-open")) return;
-    drawer.classList.remove("is-open");
-    drawer.setAttribute("aria-hidden", "true");
-    if (backdrop) backdrop.hidden = true;
-    document.body.style.overflow = "";
-    document.removeEventListener("keydown", drawerKeys);
-    if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
-  }
-
-  function drawerKeys(event) {
+  function lightboxKeys(event) {
     if (event.key === "Escape") {
       event.preventDefault();
-      closeDrawer();
+      closeLightbox();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      stepLightbox(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      stepLightbox(1);
     }
   }
 
-  /* --------------------------------------------------------------- reveal -- */
 
-  var revealObserver = null;
+  /* ------------------------------------------------------------- urls -- */
 
-  function observeReveals() {
-    var nodes = $$(".reveal:not(.is-in)");
-    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
-      nodes.forEach(function (node) { node.classList.add("is-in"); });
+  function updateUrl() {
+    var template = state.draft.template;
+    var next = location.pathname + (template && template !== "glass" ? "?t=" + encodeURIComponent(template) : "");
+    try { history.replaceState(null, "", next); } catch (err) { /* file:// */ }
+  }
+
+  function cleanLink() {
+    var template = state.draft.template;
+    return Share.baseUrl() + (template && template !== "glass" ? "?t=" + encodeURIComponent(template) : "");
+  }
+
+  function config() {
+    var stored = UI.readStored(CONFIG_KEY, "");
+    var value = Share.DEFAULT_CONFIG;
+    if (stored) {
+      try {
+        value = Object.assign({}, Share.DEFAULT_CONFIG, JSON.parse(stored));
+      } catch (err) { /* keep defaults */ }
+    }
+    return Object.assign({}, value);
+  }
+
+  function setConfig(next) {
+    UI.writeStored(CONFIG_KEY, JSON.stringify(Object.assign({}, Share.DEFAULT_CONFIG, next || {})));
+  }
+
+  /* --------------------------------------------------------- controller -- */
+
+  function loadProfile(profile, announce) {
+    state.draft = normalizeProfile(profile);
+    state.profile = normalizeProfile(state.draft);
+    updateUrl();
+    render(state.profile, { animate: true });
+    if (root.LynEditor) root.LynEditor.refreshAll();
+    validateNow();
+    saveSoon();
+    if (announce) toast(announce);
+  }
+
+  function reset() {
+    var template = state.draft.template;
+    state.draft = starterProfile();
+    state.draft.template = template;
+    loadProfile(state.draft, t("toast.reset"));
+  }
+
+  function exportHTML() {
+    if (!state.wasmBytes && !root.__LYN_WASM_B64__) {
+      toast(t("toast.engine"));
       return;
     }
-    if (!revealObserver) {
-      revealObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
-    }
-    nodes.forEach(function (node) { revealObserver.observe(node); });
-  }
-
-  function markReveals() {
-    $$(".section-head, .card, .contact-card, .footer .attribution").forEach(function (node) {
-      if (!node.classList.contains("reveal")) node.classList.add("reveal");
+    Share.buildStandalone(state.profile, {
+      wasmBytes: state.wasmBytes,
+      theme: state.theme,
+      lang: state.lang
+    }).then(function (html) {
+      Share.downloadText(UI.slug(state.profile.name) + "-portfolio.html", html, "text/html;charset=utf-8");
+      toast(t("toast.download"));
+    }).catch(function (err) {
+      toast(err && err.message ? err.message : t("toast.downloadFail"));
     });
   }
 
-  /* ----------------------------------------------------------------- init -- */
-
-  function readStored(key) {
-    try { return localStorage.getItem(key); } catch (err) { return null; }
+  function exportJSON() {
+    var data = {
+      v: 1,
+      app: "lyn-portfolio",
+      exportedAt: new Date().toISOString(),
+      profile: state.profile
+    };
+    Share.downloadText(UI.slug(state.profile.name) + "-portfolio.json", JSON.stringify(data, null, 2), "application/json");
+    toast(t("toast.download"));
   }
+
+  function importJSON(file) {
+    Share.readFile(file).then(function (text) {
+      var profile = Share.normalizeImport(text);
+      loadProfile(profile, t("toast.imported"));
+    }).catch(function () {
+      toast(t("toast.importFail"));
+    });
+  }
+
+  function publish(provider) {
+    var settings = config();
+    settings.provider = provider || settings.provider;
+    return Share.publish(state.profile, settings);
+  }
+
+  function hashLink() {
+    return Share.hashLink(state.profile);
+  }
+
+  var api = {
+    t: t,
+    localized: localized,
+    draft: function () { return state.draft; },
+    profile: function () { return state.profile; },
+    template: function () { return state.draft.template; },
+    setTemplate: setTemplate,
+    language: function () { return state.lang; },
+    setLanguage: function (lang) { applyLanguage(lang, true, true); },
+    formLang: function () { return state.formLang; },
+    setFormLang: function (lang) {
+      state.formLang = lang === "id" ? "id" : "en";
+      UI.writeStored(FORM_LANG_KEY, state.formLang);
+    },
+    theme: function () { return state.theme; },
+    setTheme: function (theme) { applyTheme(theme, true); },
+    sections: function () { return state.draft.sections; },
+    setSection: function (key, on) {
+      state.draft.sections[key] = Boolean(on);
+      refresh();
+    },
+    refresh: refresh,
+    toast: toast,
+    publish: publish,
+    config: config,
+    setConfig: setConfig,
+    copy: copyText,
+    cleanLink: cleanLink,
+    hashLink: hashLink,
+    autosaveStatus: function () { return state.autosave; },
+    validation: function () { return state.validation; },
+    engineReady: function () { return Boolean(state.engine); },
+    exportHTML: exportHTML,
+    exportJSON: exportJSON,
+    importJSON: importJSON,
+    reset: reset,
+    standalone: standalone
+  };
+
+  /* -------------------------------------------------------------- bind -- */
 
   function bindEvents() {
-    var themeButton = $("#theme-toggle");
-    if (themeButton) themeButton.addEventListener("click", toggleTheme);
-
-    $$("[data-lang]").forEach(function (button) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-theme-toggle]"), function (button) {
+      button.addEventListener("click", toggleTheme);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (button) {
       button.addEventListener("click", function () {
-        state.formLang = button.getAttribute("data-lang") === "id" ? "id" : "en";
-        try { localStorage.setItem(FORM_LANG_KEY, state.formLang); } catch (err) { /* ignore */ }
-        applyLanguage(state.formLang, true);
-        buildForm();
+        applyLanguage(button.getAttribute("data-lang"), true, true);
       });
     });
-
-    $$("[data-form-lang]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        state.formLang = button.getAttribute("data-form-lang") === "id" ? "id" : "en";
-        try { localStorage.setItem(FORM_LANG_KEY, state.formLang); } catch (err) { /* ignore */ }
-        if (state.lang !== state.formLang) applyLanguage(state.formLang, true);
-        buildForm();
+    var templateTrigger = document.querySelector("[data-template-open]");
+    if (templateTrigger) {
+      templateTrigger.addEventListener("click", function (event) {
+        event.stopPropagation();
+        toggleTemplatePop();
       });
+    }
+    document.addEventListener("click", function (event) {
+      var pop = document.querySelector("#template-pop");
+      if (!pop || pop.hidden) return;
+      if (pop.contains(event.target) || event.target.closest("[data-template-open]")) return;
+      toggleTemplatePop(false);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-close-pop]"), function (button) {
+      button.addEventListener("click", function () { toggleTemplatePop(false); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-open-customizer]"), function (button) {
+      button.addEventListener("click", function () { openDrawer("template"); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-share-open]"), function (button) {
+      button.addEventListener("click", function () { openDrawer("share"); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-close-drawer]"), function (button) {
+      button.addEventListener("click", closeDrawer);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-close-modal]"), function (button) {
+      button.addEventListener("click", closeProject);
+    });
+    var lbClose = document.querySelector("[data-lb-close]");
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    var lbPrev = document.querySelector("[data-lb-prev]");
+    if (lbPrev) lbPrev.addEventListener("click", function () { stepLightbox(-1); });
+    var lbNext = document.querySelector("[data-lb-next]");
+    if (lbNext) lbNext.addEventListener("click", function () { stepLightbox(1); });
+
+    document.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-copy-email]");
+      if (button) {
+        event.preventDefault();
+        copyEmail();
+      }
     });
 
-    var menu = $("#nav-menu");
-    var links = $("#nav-links");
-    if (menu && links) {
+    var menu = document.querySelector("[data-nav-menu]");
+    var nav = document.querySelector("[data-nav]");
+    if (menu && nav) {
       menu.addEventListener("click", function () {
-        var open = links.classList.toggle("is-open");
+        var open = nav.classList.toggle("is-open");
         menu.setAttribute("aria-expanded", String(open));
       });
-      links.addEventListener("click", function (event) {
+      nav.addEventListener("click", function (event) {
         if (event.target.closest("a")) {
-          links.classList.remove("is-open");
+          nav.classList.remove("is-open");
           menu.setAttribute("aria-expanded", "false");
         }
       });
     }
 
-    $$("[data-open-customizer]").forEach(function (button) {
-      button.addEventListener("click", openDrawer);
-    });
-    $$("[data-close-drawer]").forEach(function (button) {
-      button.addEventListener("click", closeDrawer);
-    });
-    $$("[data-close-modal]").forEach(function (button) {
-      button.addEventListener("click", closeProject);
-    });
-    $$("[data-copy-email]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        var email = state.profile.email;
-        if (!email) return;
-        copyText(email).then(function () { toast(t("toast.email")); }).catch(function () { toast(t("toast.copyFail")); });
+    document.addEventListener("pointermove", function (event) {
+      var target = event.target && event.target.closest ? event.target.closest(".glassy") : null;
+      if (!target) return;
+      if (target.__specularFrame) return;
+      target.__specularFrame = requestAnimationFrame(function () {
+        target.__specularFrame = 0;
+        var box = target.getBoundingClientRect();
+        target.style.setProperty("--mx", (event.clientX - box.left).toFixed(0) + "px");
+        target.style.setProperty("--my", (event.clientY - box.top).toFixed(0) + "px");
       });
-    });
+    }, { passive: true });
 
-    $$("[data-filter]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        state.filter = button.getAttribute("data-filter");
-        $$("[data-filter]").forEach(function (other) {
-          other.classList.toggle("is-active", other === button);
-        });
-        renderProjects(state.profile);
-        observeReveals();
+    var lightbox = document.querySelector("#lightbox");
+    if (lightbox) {
+      var startX = null;
+      lightbox.addEventListener("pointerdown", function (event) { startX = event.clientX; });
+      lightbox.addEventListener("pointerup", function (event) {
+        if (startX === null) return;
+        var delta = event.clientX - startX;
+        startX = null;
+        if (Math.abs(delta) > 48) stepLightbox(delta < 0 ? 1 : -1);
       });
-    });
+    }
 
-    var shareButton = $("[data-share]");
-    if (shareButton) shareButton.addEventListener("click", share);
-    var downloadButton = $("[data-download]");
-    if (downloadButton) downloadButton.addEventListener("click", download);
-    var resetButton = $("[data-reset]");
-    if (resetButton) resetButton.addEventListener("click", resetToStarter);
-
-    document.addEventListener("pointermove", trackSpecular, { passive: true });
-
-    window.addEventListener("hashchange", async function () {
-      if (standalone || !state.engine) return;
-      try {
-        var incoming = await decodeHash();
-        if (!incoming) return;
-        state.draft = normalizeClient(incoming);
-        var result = await state.engine.validate(toWire(state.draft));
-        if (!result.ok) {
-          toast(t("toast.badLink"));
-          return;
-        }
-        state.validation = result;
-        state.profile = normalizeClient(result.profile);
-        buildForm();
-        render(state.profile);
-        renderIssues(result);
-        updateShareState();
-      } catch (err) {
+    window.addEventListener("hashchange", function () {
+      if (standalone || location.hash.indexOf("p=") < 0) return;
+      Share.decodeHash().then(function (incoming) {
+        state.fromUrl = true;
+        loadProfile(incoming);
+      }).catch(function () {
         toast(t("toast.badLink"));
-      }
+      });
+    });
+
+    window.addEventListener("beforeunload", function () {
+      saveDraft();
     });
   }
 
+  function showLoading() {
+    var stage = document.querySelector("#stage");
+    if (!stage) return;
+    UI.clear(stage);
+    stage.appendChild(UI.el("div", { class: "loading" }, [
+      UI.el("span", { class: "loading-dot", "aria-hidden": "true" }),
+      UI.el("p", null, [t("toast.opening")])
+    ]));
+  }
+
+  /* --------------------------------------------------------------- init -- */
+
   async function init() {
-    var storedTheme = readStored(THEME_KEY);
-    if (!storedTheme) {
-      storedTheme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    var storedTheme = root.__LYN_THEME__ || UI.readStored(THEME_KEY, "");
+    if (storedTheme !== "light" && storedTheme !== "dark") {
+      storedTheme = root.matchMedia && root.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     }
     applyTheme(storedTheme, false);
 
-    var storedLang = readStored(LANG_KEY);
-    if (!storedLang) {
+    var storedLang = root.__LYN_LANG__ || UI.readStored(LANG_KEY, "");
+    if (storedLang !== "id" && storedLang !== "en") {
       storedLang = (navigator.language || "en").toLowerCase().indexOf("id") === 0 ? "id" : "en";
     }
-    state.lang = storedLang === "id" ? "id" : "en";
-    var storedFormLang = readStored(FORM_LANG_KEY);
-    state.formLang = storedFormLang === "id" || storedFormLang === "en" ? storedFormLang : state.lang;
+    state.lang = storedLang;
+    var storedForm = UI.readStored(FORM_LANG_KEY, "");
+    state.formLang = storedForm === "id" || storedForm === "en" ? storedForm : state.lang;
 
-    if (window.__LYN_SEED__) {
-      state.draft = normalizeClient(window.__LYN_SEED__);
-      state.profile = state.draft;
-    } else {
+    var initial = null;
+    var params = new URLSearchParams(location.search);
+    var sharedId = params.get("id");
+    if (root.__LYN_SEED__) {
+      initial = root.__LYN_SEED__;
+    } else if (sharedId) {
+      showLoading();
       try {
-        var incoming = await decodeHash();
-        if (incoming) {
-          state.draft = normalizeClient(incoming);
-          state.profile = state.draft;
-          state.fromHash = true;
-        }
+        initial = await Share.resolveShared(sharedId);
+        state.fromUrl = true;
+      } catch (err) {
+        toast(t("toast.openFail"));
+      }
+    } else if (location.hash.indexOf("p=") >= 0) {
+      try {
+        initial = await Share.decodeHash();
+        state.fromUrl = true;
       } catch (err) {
         toast(t("toast.badLink"));
       }
     }
+    if (!initial) initial = loadStoredDraft();
+    if (!initial) initial = starterProfile();
 
-    applyLanguage(state.lang, false);
-    buildForm();
-    markReveals();
-    render(state.profile);
-    observeReveals();
+    state.draft = normalizeProfile(initial);
+    var requested = params.get("t");
+    if (requested && Templates.meta(requested).id === requested) state.draft.template = requested;
+    state.profile = normalizeProfile(state.draft);
+
+    applyLanguage(state.lang, false, false);
+    buildTemplatePop();
     bindEvents();
-
+    if (root.LynEditor) root.LynEditor.mount(api);
+    render(state.profile);
+    updateUrl();
     await bootEngine();
 
-    if (state.fromHash && state.validation) {
-      var issues = state.validation.errors || [];
-      var unusable = issues.some(function (issue) { return issue.code === "required"; });
-      if (unusable) {
-        resetToStarter(false);
+    if (state.fromUrl && state.validation) {
+      var errors = state.validation.errors || [];
+      var required = errors.some(function (issue) { return issue.code === "required"; });
+      if (required) {
+        reset();
         toast(t("toast.badLink"));
-      } else if (issues.length) {
+      } else if (errors.length) {
         toast(t("toast.cleaned"));
       }
     }
-    state.renderedOnce = true;
+    saveDraft();
   }
 
   if (document.readyState === "loading") {
@@ -1646,4 +1724,6 @@
   } else {
     init();
   }
-})();
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+

@@ -11,8 +11,17 @@
 //   link      [label, url]
 //   skill     [name, level]
 //   project   [title, category, year, summary_en, summary_id,
-//              detail_en, detail_id, stack_csv, live, repo]
+//              detail_en, detail_id, stack_csv, live, repo, images_json]
 //   timeline  [period, title_en, title_id, org, detail_en, detail_id]
+//
+// Uploaded photos never travel through this module. The page keeps the bytes
+// and sends a short descriptor instead:
+//
+//   data:image/webp;base64,<first 24 base64 chars>#<body length>
+//
+// That is enough to check the scheme, the image subtype, and the size, while
+// keeping the validation payload small and the WASM heap flat. The browser
+// re-checks the full data URL before it reaches an <img> element.
 
 import std.io
 import std.json
@@ -23,24 +32,26 @@ const MAX_NAME: int = 60
 const MAX_ROLE: int = 80
 const MAX_STATUS: int = 48
 const MAX_EMAIL: int = 120
-const MAX_HEADLINE: int = 120
+const MAX_HEADLINE: int = 140
 const MAX_BIO: int = 900
 const MAX_URL: int = 2048
 const MAX_LINK_LABEL: int = 32
 const MAX_SKILL_NAME: int = 40
 const MAX_PROJECT_TITLE: int = 80
 const MAX_SUMMARY: int = 220
-const MAX_DETAIL: int = 1200
+const MAX_DETAIL: int = 1600
 const MAX_STACK_ITEM: int = 24
 const MAX_PERIOD: int = 40
 const MAX_ORG: int = 80
-const MAX_TIMELINE_DETAIL: int = 300
+const MAX_TIMELINE_DETAIL: int = 320
+const MAX_IMAGE_BODY: int = 2000000
 
-const LIMIT_LINKS: int = 8
+const LIMIT_LINKS: int = 10
 const LIMIT_SKILLS: int = 24
 const LIMIT_PROJECTS: int = 12
-const LIMIT_TIMELINE: int = 10
+const LIMIT_TIMELINE: int = 12
 const LIMIT_STACK: int = 8
+const LIMIT_PROJECT_IMAGES: int = 8
 
 struct Field {
     key: str
@@ -143,14 +154,107 @@ fn url_state(raw: str) -> str
     return "ok"
 }
 
+fn ok_http(s: str) -> bool
+    ensures result == true || result == false
+{
+    return s == "" || s.starts_with("http")
+}
+
+fn ok_image_value(s: str) -> bool
+    ensures result == true || result == false
+{
+    return s == "" || s.starts_with("http") || s.starts_with("data:image/")
+}
+
 fn url_or_empty(raw: str) -> str
-    ensures result == "" || result.starts_with("http")
+    ensures ok_http(result)
 {
     let mut out = ""
     if url_state(raw) == "ok" {
         out = strip_controls(raw)
     }
     return out
+}
+
+// Raster formats only. SVG is deliberately absent: it can carry markup, and
+// nothing on this page needs it.
+fn image_subtype(sub: str) -> bool
+    ensures result == true || result == false
+{
+    let s = sub.lower()
+    return s == "png" || s == "jpeg" || s == "jpg" || s == "webp" || s == "gif" || s == "avif"
+}
+
+fn descriptor_state(raw: str) -> str
+    ensures result == "ok" || result == "blocked"
+{
+    let marker = raw.index_of(";base64,")
+    if marker <= 11 {
+        return "blocked"
+    }
+    let sub = raw.substr(11, marker - 11)
+    if !image_subtype(sub) {
+        return "blocked"
+    }
+    let tail = raw.substr(marker + 8, raw.len() - marker - 8)
+    let split = tail.index_of("#")
+    if split <= 0 {
+        return "blocked"
+    }
+    let token = tail.substr(0, split)
+    if token.is_empty() {
+        return "blocked"
+    }
+    if token.contains("<") || token.contains(">") || token.contains("\"") || token.contains(" ") {
+        return "blocked"
+    }
+    let size = tail.substr(split + 1, tail.len() - split - 1).to_int()
+    if size < 16 || size > MAX_IMAGE_BODY {
+        return "blocked"
+    }
+    return "ok"
+}
+
+fn image_url_state(raw: str) -> str
+    ensures result == "empty" || result == "ok" || result == "blocked"
+{
+    let u = strip_controls(raw)
+    if u.is_empty() {
+        return "empty"
+    }
+    // Remote photos must be https: the page is served over https and its CSP
+    // blocks mixed content, so an http image would validate but never paint.
+    if u.starts_with("https://") && url_state(u) == "ok" {
+        return "ok"
+    }
+    return "blocked"
+}
+
+fn image_state(raw: str) -> str
+    ensures result == "empty" || result == "ok" || result == "blocked"
+{
+    if raw.is_empty() {
+        return "empty"
+    }
+    if raw.starts_with("data:image/") {
+        return descriptor_state(raw)
+    }
+    if image_url_state(raw) == "ok" {
+        return "ok"
+    }
+    return "blocked"
+}
+
+fn image_or_empty(raw: str) -> str
+    ensures ok_image_value(result)
+{
+    if image_state(raw) == "ok" {
+        if raw.starts_with("data:image/") {
+            return raw
+        }
+        return strip_controls(raw)
+    }
+    return ""
 }
 
 fn read_fields(raw: str) -> List<Field> {
@@ -190,7 +294,7 @@ fn take_text(fields: List<Field>, key: str, max: int, required: bool, label: str
 }
 
 fn take_url(fields: List<Field>, key: str, label: str, notes: List<Note>) -> str
-    ensures result == "" || result.starts_with("http")
+    ensures ok_http(result)
 {
     let raw = find(fields, key)
     let mut out = ""
@@ -200,6 +304,18 @@ fn take_url(fields: List<Field>, key: str, label: str, notes: List<Note>) -> str
         out = url_or_empty(raw)
     }
     return out
+}
+
+fn take_image(fields: List<Field>, key: str, label: str, notes: List<Note>) -> str
+    ensures ok_image_value(result)
+{
+    let raw = find(fields, key)
+    let st = image_state(raw)
+    if st == "blocked" {
+        notes.push(Note { field: key, code: "unsafe_image", message: label + " must be an uploaded PNG, JPEG, WebP, GIF or AVIF, or an https address." })
+        return ""
+    }
+    return image_or_empty(raw)
 }
 
 fn take_email(fields: List<Field>, key: str, notes: List<Note>) -> str
@@ -260,15 +376,47 @@ fn monogram_of(name: str) -> str
     return out
 }
 
-fn normal_category(raw: str, notes: List<Note>, index: int) -> str {
+fn is_template(id: str) -> bool
+    ensures result == true || result == false
+{
+    let t = id.lower().trim()
+    return t == "glass" || t == "bento" || t == "gallery" || t == "editorial" ||
+           t == "split" || t == "swiss" || t == "monolith" || t == "showcase" ||
+           t == "resume" || t == "terminal"
+}
+
+fn normal_template(raw: str, notes: List<Note>) -> str
+    ensures is_template(result)
+{
+    let t = raw.lower().trim()
+    if t.is_empty() {
+        return "glass"
+    }
+    if is_template(t) {
+        return t
+    }
+    notes.push(Note { field: "template", code: "template_default", message: "Unknown template; the Liquid Glass Studio layout is used." })
+    return "glass"
+}
+
+fn is_category(id: str) -> bool
+    ensures result == true || result == false
+{
+    return id == "design" || id == "photo" || id == "writing" ||
+           id == "product" || id == "code" || id == "other"
+}
+
+fn normal_category(raw: str, notes: List<Note>, index: int) -> str
+    ensures is_category(result)
+{
     let c = raw.lower().trim()
-    if c == "systems" || c == "web" || c == "tools" {
+    if is_category(c) {
         return c
     }
     if !c.is_empty() {
-        notes.push(Note { field: "projects", code: "category_default", message: "Project " + str(index + 1) + " had an unknown category; it is listed under Web." })
+        notes.push(Note { field: "projects", code: "category_default", message: "Project " + str(index + 1) + " had an unknown category; it is listed under Other." })
     }
-    return "web"
+    return "other"
 }
 
 fn note_json(notes: List<Note>) -> Json {
@@ -306,6 +454,32 @@ fn stack_json(csv: str) -> Json {
         if item.len() > 0 && items.len() < LIMIT_STACK {
             items.push(clamp_text(item, MAX_STACK_ITEM))
         }
+    }
+    return string_array(items)
+}
+
+fn images_json(raw: str, notes: List<Note>, index: int) -> Json {
+    let mut items: List<str> = []
+    if raw.is_empty() {
+        return string_array(items)
+    }
+    let doc = json.decode(raw).unwrap_or(json.list())
+    let rows = json.get_list(doc, "")
+    for row in rows {
+        if items.len() >= LIMIT_PROJECT_IMAGES {
+            notes.push(Note { field: "projects", code: "too_many_images", message: "Project " + str(index + 1) + " keeps the first " + str(LIMIT_PROJECT_IMAGES) + " photos." })
+            break
+        }
+        let value = json.str(row)
+        let st = image_state(value)
+        if st == "blocked" {
+            notes.push(Note { field: "projects", code: "unsafe_image", message: "Project " + str(index + 1) + " had a photo that is not a raster upload or an http(s) address; it was dropped." })
+            continue
+        }
+        if st == "empty" {
+            continue
+        }
+        items.push(image_or_empty(value))
     }
     return string_array(items)
 }
@@ -382,26 +556,18 @@ fn projects_json(fields: List<Field>, notes: List<Note>) -> Json {
         if title.is_empty() {
             continue
         }
-        let category = normal_category(cell(row, 1), notes, n)
-        let live = url_or_empty(cell(row, 8))
-        let repo = url_or_empty(cell(row, 9))
-        if !cell(row, 8).is_empty() && live.is_empty() {
-            notes.push(Note { field: "projects", code: "unsafe_url", message: "\"" + title + "\" has a live link that is not http:// or https://." })
-        }
-        if !cell(row, 9).is_empty() && repo.is_empty() {
-            notes.push(Note { field: "projects", code: "unsafe_url", message: "\"" + title + "\" has a repository link that is not http:// or https://." })
-        }
         let o = json.object()
         json.set_str(o, "title", title)
-        json.set_str(o, "category", category)
-        json.set_str(o, "year", clamp_text(cell(row, 2), 12))
+        json.set_str(o, "category", normal_category(cell(row, 1), notes, n))
+        json.set_str(o, "year", clamp_text(cell(row, 2), 16))
         json.set_str(o, "summaryEn", clamp_text(cell(row, 3), MAX_SUMMARY))
         json.set_str(o, "summaryId", clamp_text(cell(row, 4), MAX_SUMMARY))
         json.set_str(o, "detailEn", clamp_text(cell(row, 5), MAX_DETAIL))
         json.set_str(o, "detailId", clamp_text(cell(row, 6), MAX_DETAIL))
         json.set(o, "stack", stack_json(cell(row, 7)))
-        json.set_str(o, "live", live)
-        json.set_str(o, "repo", repo)
+        json.set_str(o, "live", url_or_empty(cell(row, 8)))
+        json.set_str(o, "repo", url_or_empty(cell(row, 9)))
+        json.set(o, "images", images_json(cell(row, 10), notes, n))
         json.push(arr, o)
         n = n + 1
     }
@@ -445,6 +611,48 @@ fn normal_status(raw: str, warnings: List<Note>) -> str {
     return "open"
 }
 
+// Empty means "nothing was said", so every section stays on. "none" is the
+// explicit "hide everything" value the customizer sends.
+fn sections_json(raw: str, warnings: List<Note>) -> Json {
+    let mut about = false
+    let mut work = false
+    let mut skills = false
+    let mut timeline = false
+    let mut contact = false
+    if raw.trim().is_empty() {
+        about = true
+        work = true
+        skills = true
+        timeline = true
+        contact = true
+    } else {
+        let parts = raw.split(",")
+        for part in parts {
+            let key = part.trim().lower()
+            if key == "about" {
+                about = true
+            } else if key == "work" {
+                work = true
+            } else if key == "skills" {
+                skills = true
+            } else if key == "timeline" {
+                timeline = true
+            } else if key == "contact" {
+                contact = true
+            } else if key != "" && key != "none" {
+                warnings.push(Note { field: "sections", code: "section_unknown", message: "Section \"" + key + "\" is not one of about, work, skills, timeline, contact." })
+            }
+        }
+    }
+    let o = json.object()
+    json.set_bool(o, "about", about)
+    json.set_bool(o, "work", work)
+    json.set_bool(o, "skills", skills)
+    json.set_bool(o, "timeline", timeline)
+    json.set_bool(o, "contact", contact)
+    return o
+}
+
 fn build_profile(fields: List<Field>, errors: List<Note>, warnings: List<Note>) -> Json {
     let name = take_text(fields, "name", MAX_NAME, true, "Name", errors)
     let roleEn = take_text(fields, "role_en", MAX_ROLE, false, "Role", errors)
@@ -456,10 +664,12 @@ fn build_profile(fields: List<Field>, errors: List<Note>, warnings: List<Note>) 
     let headlineId = take_text(fields, "headline_id", MAX_HEADLINE, false, "Headline", errors)
     let bioEn = take_text(fields, "bio_en", MAX_BIO, false, "Bio", errors)
     let bioId = take_text(fields, "bio_id", MAX_BIO, false, "Bio", errors)
-    let avatar = take_url(fields, "avatar", "Portrait URL", errors)
-    let hero = take_url(fields, "hero", "Hero image URL", errors)
+    let avatar = take_image(fields, "avatar", "Portrait", errors)
+    let hero = take_image(fields, "hero", "Cover photo", errors)
+    let template = normal_template(find(fields, "template"), warnings)
     let mono = clamp_text(find(fields, "monogram"), 2)
     let profile = json.object()
+    json.set_str(profile, "template", template)
     json.set_str(profile, "name", name)
     json.set_str(profile, "roleEn", roleEn)
     json.set_str(profile, "roleId", roleId)
@@ -475,6 +685,7 @@ fn build_profile(fields: List<Field>, errors: List<Note>, warnings: List<Note>) 
     json.set_str(profile, "headlineId", headlineId)
     json.set_str(profile, "bioEn", bioEn)
     json.set_str(profile, "bioId", bioId)
+    json.set(profile, "sections", sections_json(find(fields, "sections"), warnings))
     json.set(profile, "links", links_json(fields, errors))
     json.set(profile, "skills", skills_json(fields, warnings))
     json.set(profile, "projects", projects_json(fields, warnings))
@@ -504,6 +715,24 @@ fn main() -> int {
     }
     io.println(respond(raw))
     return 0
+}
+
+// Small builders keep the test payloads readable: nested JSON inside a Lyn
+// string literal is easy to get wrong, and these make the escaping explicit.
+fn wire_pair(key: str, value: str) -> str {
+    return "[" + json_quote(key) + "," + json_quote(value) + "]"
+}
+
+fn wire_row(cells: List<str>) -> str {
+    let mut parts: List<str> = []
+    for c in cells {
+        parts.push(json_quote(c))
+    }
+    return "[" + parts.join(",") + "]"
+}
+
+fn wire_table(rows: List<str>) -> str {
+    return "[" + rows.join(",") + "]"
 }
 
 test "squash collapses runs and trims" {
@@ -537,15 +766,67 @@ test "http and https pass, everything else is blocked" {
     assert_eq(url_state("https://"), "blocked")
 }
 
-test "url_or_empty never returns a blocked scheme" {
-    assert_eq(url_or_empty("https://ok.example"), "https://ok.example")
-    assert_eq(url_or_empty("javascript:alert(1)"), "")
+test "image descriptors accept raster uploads only" {
+    assert_eq(image_state(""), "empty")
+    assert_eq(image_state("https://images.example.com/a.jpg"), "ok")
+    assert_eq(image_state("http://images.example.com/a.jpg"), "blocked")
+    assert_eq(image_state("data:image/webp;base64,AAAA#12000"), "ok")
+    assert_eq(image_state("data:image/jpeg;base64,BBBB#12000"), "ok")
+    assert_eq(image_state("data:image/svg+xml;base64,PHN2Zz4=#120"), "blocked")
+    assert_eq(image_state("data:image/png;base64,#120"), "blocked")
+    assert_eq(image_state("data:image/png;base64,AAAA"), "blocked")
+    assert_eq(image_state("data:image/png;base64,AAAA#8"), "blocked")
+    assert_eq(image_state("data:image/png;base64,AA<A#12000"), "blocked")
+    assert_eq(image_state("data:text/html;base64,AAAA#12000"), "blocked")
+    assert_eq(image_state("javascript:alert(1)"), "blocked")
 }
 
 test "monogram picks the first two initials" {
-    assert_eq(monogram_of("Dara Prameswari"), "DP")
-    assert_eq(monogram_of("dara"), "D")
+    assert_eq(monogram_of("Ayla Nurhaliza"), "AN")
+    assert_eq(monogram_of("ayla"), "A")
     assert_eq(monogram_of(""), "LY")
+}
+
+test "templates are a fixed set of ten" {
+    let names = "glass,bento,gallery,editorial,split,swiss,monolith,showcase,resume,terminal"
+    for name in names.split(",") {
+        assert(is_template(name))
+    }
+    assert(!is_template("glassmorphism"))
+    assert(!is_template(""))
+}
+
+test "unknown template falls back to glass with a warning" {
+    let out = respond(r#"[["name","Ayla"],["template","neon"]]"#)
+    assert(out.contains("\"template\":\"glass\""))
+    assert(out.contains("template_default"))
+}
+
+test "every template id survives validation" {
+    let names = "glass,bento,gallery,editorial,split,swiss,monolith,showcase,resume,terminal"
+    for name in names.split(",") {
+        let out = respond("[[" + json_quote("name") + "," + json_quote("Ayla") + "],[" + json_quote("template") + "," + json_quote(name) + "]]")
+        assert(out.contains("\"template\":\"" + name + "\""))
+    }
+}
+
+test "sections default to on and can be turned off" {
+    let all = respond(r#"[["name","Ayla"]]"#)
+    assert(all.contains("\"about\":true"))
+    assert(all.contains("\"contact\":true"))
+    let some = respond(r#"[["name","Ayla"],["sections","about,work"]]"#)
+    assert(some.contains("\"about\":true"))
+    assert(some.contains("\"work\":true"))
+    assert(some.contains("\"skills\":false"))
+    let hidden = respond(r#"[["name","Ayla"],["sections","none"]]"#)
+    assert(hidden.contains("\"about\":false"))
+    assert(hidden.contains("\"contact\":false"))
+}
+
+test "unknown sections are reported and ignored" {
+    let out = respond(r#"[["name","Ayla"],["sections","about,podcast"]]"#)
+    assert(out.contains("section_unknown"))
+    assert(out.contains("\"about\":true"))
 }
 
 test "read_fields reads named pairs" {
@@ -569,19 +850,69 @@ test "respond rejects a missing name and a bad email" {
     assert(out.contains("lyn-1.3.0"))
 }
 
+test "respond keeps multiple photos per project" {
+    let images = wire_table([
+        json_quote("data:image/webp;base64,AAAA#12000"),
+        json_quote("data:image/jpeg;base64,BBBB#9000"),
+        json_quote("javascript:alert(1)")
+    ])
+    let project = wire_row(["Field Notes", "photo", "2025", "A set.", "Satu set.", "Detail.", "Rinci.", "35mm,Print", "", "", images])
+    let raw = wire_table([wire_pair("name", "Ayla"), wire_pair("projects", wire_table([project]))])
+    let out = respond(raw)
+    assert(out.contains("\"images\":[\"data:image/webp;base64,AAAA#12000\",\"data:image/jpeg;base64,BBBB#9000\"]"))
+    assert(out.contains("unsafe_image"))
+}
+
 test "respond normalises a full profile" {
-    let raw = r#"[["name","  Dara   Prameswari "],["role_en","Frontend Engineer"],["role_id","Engineer frontend"],["availability","open"],["availability_note","Q1 2027"],["email","dara@example.com"],["headline_en","Interfaces that stay out of the way"],["headline_id","Antarmuka yang tidak mengganggu"],["bio_en","I build product UI."],["bio_id","Saya membangun UI produk."],["avatar","https://images.example.com/a.jpg"],["hero","javascript:alert(1)"],["links","[[\"GitHub\",\"https://github.com/dara\"],[\"Bad\",\"javascript:alert(1)\"]]"],["skills","[[\"TypeScript\",5],[\"typescript\",4],[\"Rust\",0]]"],["projects","[[\"Ledger\",\"systems\",\"2025\",\"A ledger.\",\"Sebuah buku besar.\",\"Long detail.\",\"Detail panjang.\",\"Rust,SQLite\",\"https://a.example\",\"\"]]"],["timeline","[[\"2024\",\"Engineer\",\"Insinyur\",\"Acme\",\"Shipped things.\",\"Mengirim hal.\"]]"]]"#
+    let links = wire_table([
+        wire_row(["GitHub", "https://github.com/ayla"]),
+        wire_row(["Bad", "javascript:alert(1)"])
+    ])
+    let skills = wire_table([
+        wire_row(["Typesetting", "5"]),
+        wire_row(["typesetting", "4"]),
+        wire_row(["Rust", "0"])
+    ])
+    let images = wire_table([json_quote("data:image/webp;base64,AAAA#12000")])
+    let project = wire_row(["Field Notes", "photo", "2025", "A set.", "Satu set.", "Long detail.", "Rinci panjang.", "35mm,Print", "https://a.example", "", images])
+    let projects = wire_table([project])
+    let timeline = wire_table([wire_row(["2024", "Designer", "Desainer", "Studio", "Shipped things.", "Mengirim hal."])])
+    let raw = wire_table([
+        wire_pair("name", "  Ayla   Nurhaliza "),
+        wire_pair("role_en", "Designer and writer"),
+        wire_pair("role_id", "Desainer dan penulis"),
+        wire_pair("availability", "open"),
+        wire_pair("availability_note", "Q1 2027"),
+        wire_pair("email", "ayla@example.com"),
+        wire_pair("headline_en", "Quiet work, made to last"),
+        wire_pair("headline_id", "Karya tenang, dibuat untuk bertahan"),
+        wire_pair("bio_en", "I design books and sites."),
+        wire_pair("bio_id", "Saya merancang buku dan situs."),
+        wire_pair("template", "editorial"),
+        wire_pair("sections", "about,work,contact"),
+        wire_pair("avatar", "data:image/webp;base64,AAAA#12000"),
+        wire_pair("hero", "javascript:alert(1)"),
+        wire_pair("links", links),
+        wire_pair("skills", skills),
+        wire_pair("projects", projects),
+        wire_pair("timeline", timeline)
+    ])
     let out = respond(raw)
     assert(out.contains("\"engine\":\"lyn-1.3.0\""))
     assert(out.contains("\"ok\":false"))
     assert(out.contains("unsafe_url"))
-    assert(out.contains("\"name\":\"Dara Prameswari\""))
-    assert(out.contains("\"initials\":\"DP\""))
+    assert(out.contains("\"name\":\"Ayla Nurhaliza\""))
+    assert(out.contains("\"initials\":\"AN\""))
     assert(out.contains("\"hero\":\"\""))
-    assert(out.contains("\"category\":\"systems\""))
+    assert(out.contains("\"template\":\"editorial\""))
+    assert(out.contains("\"category\":\"photo\""))
     assert(out.contains("\"availability\":\"open\""))
-    assert(out.contains("\"roleId\":\"Engineer frontend\""))
+    assert(out.contains("\"roleId\":\"Desainer dan penulis\""))
     assert(out.contains("\"level\":5"))
+    assert(out.contains("\"about\":true"))
+    assert(out.contains("\"work\":true"))
+    assert(out.contains("\"skills\":false"))
+    assert(out.contains("\"timeline\":false"))
     assert(!out.contains("javascript"))
     assert(!out.contains("\"level\":4"))
     assert(out.contains("bad_email") == false)
