@@ -255,7 +255,7 @@
     Array.prototype.forEach.call(html.querySelectorAll("script, link[rel='stylesheet'], link[rel='preload'], link[rel='icon'], meta[http-equiv='Content-Security-Policy']"), function (node) {
       node.remove();
     });
-    Array.prototype.forEach.call(html.querySelectorAll("[data-editor-only], [data-share-only], [data-share-open], [data-open-customizer], [data-template-open], .drawer-backdrop, #customizer, #share-modal, #template-pop, [data-toast], .footer-note"), function (node) {
+    Array.prototype.forEach.call(html.querySelectorAll("[data-editor-only], [data-share-only], [data-share-open], [data-open-customizer], [data-template-open], .drawer-backdrop, #customizer, #share-modal, #template-pop, [data-toast]"), function (node) {
       node.remove();
     });
     html.className = "";

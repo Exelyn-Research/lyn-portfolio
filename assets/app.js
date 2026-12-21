@@ -88,7 +88,6 @@
       "showcase.next": "Next work",
       "showcase.hint": "Scroll sideways",
       "terminal.title": "portfolio",
-      "footer.note": "Static files. No accounts, no tracking. Your draft stays in this browser.",
       "footer.built": "Built with Lyn · Exelyn Research",
       "modal.close": "Close",
       "modal.photos": "Photos",
@@ -305,7 +304,6 @@
       "showcase.next": "Karya berikutnya",
       "showcase.hint": "Geser ke samping",
       "terminal.title": "portofolio",
-      "footer.note": "Berkas statis. Tanpa akun, tanpa pelacakan. Draf Anda tersimpan di peramban ini.",
       "footer.built": "Dibuat dengan Lyn · Exelyn Research",
       "modal.close": "Tutup",
       "modal.photos": "Foto",
@@ -654,8 +652,7 @@
       "[data-share-only]",
       "#template-pop",
       "#customizer",
-      ".drawer-backdrop",
-      ".footer-note"
+      ".drawer-backdrop"
     ].forEach(function (selector) {
       Array.prototype.forEach.call(document.querySelectorAll(selector), function (node) {
         if (node.parentNode) node.parentNode.removeChild(node);
