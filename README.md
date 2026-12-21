@@ -2,7 +2,7 @@
 
 A personal portfolio studio that runs entirely in the browser. Pick one of ten layouts, fill in your work, upload photos from your phone or laptop, and share a link. No account, no database, and no build step for the site itself.
 
-Live: <https://exelyn404.github.io/lyn-portfolio/>
+Live: <https://exelyn-research.github.io/lyn-portfolio/>
 
 The validation core is a WebAssembly module compiled from [Lyn](https://github.com/Exelyn-Research/lyn-lang) 1.3.0 (`wasm32-wasi`). The page is static; GitHub Pages serves it as-is.
 
