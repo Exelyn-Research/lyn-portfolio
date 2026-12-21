@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dara Prameswari — Frontend engineer</title>
+  <meta name="description" content="A personal portfolio you can edit in the browser. Built with Lyn and published as static files.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#060608" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F4F6" media="(prefers-color-scheme: light)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta property="og:title" content="Dara Prameswari — Frontend engineer">
+  <meta property="og:description" content="A personal portfolio you can edit in the browser. Built with Lyn and published as static files.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="dist/portfolio_core.wasm" as="fetch" type="application/wasm" crossorigin>
+  <script src="assets/theme-boot.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="assets/lyn-core.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-orb ambient-orb-a"></span>
+    <span class="ambient-orb ambient-orb-b"></span>
+    <span class="ambient-grain"></span>
+  </div>
+
+  <header class="nav-shell">
+    <nav class="nav glass" aria-label="Primary">
+      <a class="brand" href="#top" aria-label="Home">
+        <span class="brand-mark" data-bind="monogram">DP</span>
+        <span class="brand-text">
+          <span class="brand-name" data-bind="name">Dara Prameswari</span>
+          <span class="brand-role" data-bind="role">Frontend engineer</span>
+        </span>
+      </a>
+
+      <div class="nav-links" id="nav-links">
+        <a href="#about" data-i18n="nav.about">About</a>
+        <a href="#work" data-i18n="nav.work">Work</a>
+        <a href="#skills" data-i18n="nav.skills">Skills</a>
+        <a href="#contact" data-i18n="nav.contact">Contact</a>
+      </div>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language / Bahasa">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+        <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Switch to light theme" aria-pressed="false">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"/></svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
+        </button>
+        <button class="btn btn-quiet nav-customize" type="button" data-open-customizer data-i18n="nav.customize">Customize</button>
+        <button class="nav-menu" type="button" id="nav-menu" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="status-pill glass" data-status-pill>
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-label" data-bind="status">Open to work</span>
+          <span class="status-note" data-bind="statusNote">Q1 2027</span>
+        </p>
+        <h1 class="hero-title" data-bind="headline">I build interfaces that hold up under real use.</h1>
+        <p class="hero-bio" data-bind="bio"></p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#work" data-i18n="hero.viewWork">View projects</a>
+          <button class="copy-pill glass" type="button" data-copy-email>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+            <span data-bind="email">dara@example.com</span>
+            <span class="copy-hint" data-i18n="hero.copy">Copy</span>
+          </button>
+        </div>
+        <ul class="hero-links" data-list="links" aria-label="Links"></ul>
+      </div>
+
+      <div class="hero-frame">
+        <figure class="frame-bezel glass">
+          <div class="frame-media">
+            <img data-bind-src="hero" alt="" width="720" height="900" loading="eager" decoding="async">
+            <span class="frame-fallback" data-bind="initials" aria-hidden="true">DP</span>
+          </div>
+          <figcaption class="frame-caption">
+            <span class="frame-name" data-bind="name">Dara Prameswari</span>
+            <span class="frame-place" data-bind="location">Bandung, Indonesia</span>
+          </figcaption>
+        </figure>
+        <div class="frame-chip glass">
+          <span class="chip-label" data-i18n="hero.now">Now</span>
+          <span class="chip-value" data-bind="statusNote">Q1 2027</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <header class="section-head">
+        <span class="kicker" data-i18n="about.kicker">About</span>
+        <h2 data-i18n="about.title">The short version</h2>
+      </header>
+      <div class="about-grid">
+        <article class="card glass">
+          <p class="about-lead" data-bind="bioLong"></p>
+          <dl class="facts">
+            <div class="fact">
+              <dt data-i18n="about.role">Role</dt>
+              <dd data-bind="role">Frontend engineer</dd>
+            </div>
+            <div class="fact">
+              <dt data-i18n="about.based">Based in</dt>
+              <dd data-bind="location">Bandung, Indonesia</dd>
+            </div>
+            <div class="fact">
+              <dt data-i18n="about.status">Availability</dt>
+              <dd data-bind="status">Open to work</dd>
+            </div>
+            <div class="fact">
+              <dt data-i18n="about.email">Email</dt>
+              <dd><a data-bind-href="email" href="#">dara@example.com</a></dd>
+            </div>
+          </dl>
+        </article>
+        <aside class="card glass about-side">
+          <h3 data-i18n="about.how">How I work</h3>
+          <ul class="notes" data-notes>
+            <li data-i18n="about.note1">Ship the smallest version that answers the question.</li>
+            <li data-i18n="about.note2">Write down the decision, not just the result.</li>
+            <li data-i18n="about.note3">Measure on the slowest device you can find.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="work">
+      <header class="section-head section-head-row">
+        <div>
+          <span class="kicker" data-i18n="work.kicker">Work</span>
+          <h2 data-i18n="work.title">Selected projects</h2>
+        </div>
+        <div class="filters" role="group" aria-label="Filter projects">
+          <button type="button" class="filter is-active" data-filter="all" data-i18n="work.all">All</button>
+          <button type="button" class="filter" data-filter="systems" data-i18n="work.systems">Systems</button>
+          <button type="button" class="filter" data-filter="web" data-i18n="work.web">Web</button>
+          <button type="button" class="filter" data-filter="tools" data-i18n="work.tools">Tools</button>
+        </div>
+      </header>
+      <div class="project-grid" data-list="projects"></div>
+      <p class="empty-note" data-empty hidden data-i18n="work.empty">Nothing in this category yet.</p>
+    </section>
+
+    <section class="section" id="skills">
+      <header class="section-head">
+        <span class="kicker" data-i18n="skills.kicker">Skills</span>
+        <h2 data-i18n="skills.title">What I reach for</h2>
+      </header>
+      <div class="skills-grid">
+        <article class="card glass">
+          <ul class="matrix" data-list="skills"></ul>
+        </article>
+        <article class="card glass">
+          <h3 class="timeline-title" data-i18n="skills.timeline">Where I have worked</h3>
+          <ol class="timeline" data-list="timeline"></ol>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="contact">
+      <div class="card glass contact-card">
+        <span class="kicker" data-i18n="contact.kicker">Contact</span>
+        <h2 data-i18n="contact.title">Tell me what you are building</h2>
+        <p data-i18n="contact.body">Email is the fastest way to reach me. I answer within two working days.</p>
+        <div class="contact-actions">
+          <button class="btn btn-primary" type="button" data-copy-email>
+            <span data-bind="email">dara@example.com</span>
+          </button>
+          <a class="btn btn-quiet" data-bind-href="email" href="#" data-i18n="contact.mail">Open mail app</a>
+        </div>
+        <ul class="contact-links" data-list="links" aria-label="Links"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="attribution glass" href="https://github.com/Exelyn-Research/lyn-lang" rel="noopener">
+      <span class="attribution-dot" aria-hidden="true"></span>
+      Built with Lyn · Exelyn Research
+    </a>
+    <p class="footer-note" data-i18n="footer.note">Static files. No accounts, no tracking, no server.</p>
+  </footer>
+
+  <div class="modal" id="project-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-scrim" data-close-modal></div>
+    <article class="modal-panel glass" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <span class="modal-cat" data-modal-cat>Systems</span>
+          <h2 id="modal-title" data-modal-title>Project</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <p class="modal-summary" data-modal-summary></p>
+      <p class="modal-detail" data-modal-detail></p>
+      <ul class="chip-row" data-modal-stack></ul>
+      <div class="modal-links" data-modal-links></div>
+    </article>
+  </div>
+
+  <div class="drawer-backdrop" data-close-drawer hidden></div>
+  <aside class="drawer glass" id="customizer" aria-labelledby="drawer-title" aria-hidden="true" data-editor-only>
+    <header class="drawer-head">
+      <div>
+        <h2 id="drawer-title" data-i18n="editor.title">Make it yours</h2>
+        <p class="drawer-sub" data-i18n="editor.sub">Changes preview live. Nothing leaves this tab.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-drawer aria-label="Close">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="drawer-status" data-engine-status>
+      <span class="dot" aria-hidden="true"></span>
+      <span data-engine-label>Checking the Lyn engine…</span>
+    </div>
+
+    <div class="drawer-lang" role="group" aria-label="Copy language">
+      <span data-i18n="editor.copyLang">Copy language</span>
+      <div class="seg">
+        <button type="button" data-form-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-form-lang="id" aria-pressed="false">Bahasa Indonesia</button>
+      </div>
+    </div>
+
+    <form class="drawer-form" id="customizer-form" novalidate>
+      <div class="form-body" data-form-body></div>
+    </form>
+
+    <footer class="drawer-foot">
+      <div class="drawer-issues" data-issues hidden></div>
+      <div class="drawer-actions">
+        <button class="btn btn-primary" type="button" data-share data-i18n="editor.share">Copy shareable link</button>
+        <button class="btn btn-quiet" type="button" data-download data-i18n="editor.download">Download HTML</button>
+      </div>
+      <button class="link-btn" type="button" data-reset data-i18n="editor.reset">Reset to the starter content</button>
+    </footer>
+  </aside>
+
+  <div class="toast glass" role="status" aria-live="polite" data-toast></div>
+</body>
+</html>

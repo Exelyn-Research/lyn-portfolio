@@ -1,0 +1,588 @@
+// portfolio_core.lyn — the validation engine behind lyn-portfolio.
+//
+// The browser hands this module one JSON array of [key, value] string pairs as
+// its first argument. The module checks every field, normalises what it can,
+// and prints one JSON object on stdout:
+//
+//   { "engine": "lyn-1.3.0", "ok": true, "profile": {...},
+//     "errors": [ {field, code, message} ], "warnings": [...] }
+//
+// Row layouts (arrays keep the wire format readable on both sides):
+//   link      [label, url]
+//   skill     [name, level]
+//   project   [title, category, year, summary_en, summary_id,
+//              detail_en, detail_id, stack_csv, live, repo]
+//   timeline  [period, title_en, title_id, org, detail_en, detail_id]
+
+import std.io
+import std.json
+
+const ENGINE: str = "lyn-1.3.0"
+
+const MAX_NAME: int = 60
+const MAX_ROLE: int = 80
+const MAX_STATUS: int = 48
+const MAX_EMAIL: int = 120
+const MAX_HEADLINE: int = 120
+const MAX_BIO: int = 900
+const MAX_URL: int = 2048
+const MAX_LINK_LABEL: int = 32
+const MAX_SKILL_NAME: int = 40
+const MAX_PROJECT_TITLE: int = 80
+const MAX_SUMMARY: int = 220
+const MAX_DETAIL: int = 1200
+const MAX_STACK_ITEM: int = 24
+const MAX_PERIOD: int = 40
+const MAX_ORG: int = 80
+const MAX_TIMELINE_DETAIL: int = 300
+
+const LIMIT_LINKS: int = 8
+const LIMIT_SKILLS: int = 24
+const LIMIT_PROJECTS: int = 12
+const LIMIT_TIMELINE: int = 10
+const LIMIT_STACK: int = 8
+
+struct Field {
+    key: str
+    value: str
+    invariant key.len() >= 0
+}
+
+struct Note {
+    field: str
+    code: str
+    message: str
+    invariant message.len() >= 0
+}
+
+// Collapse whitespace runs so a paste from a document does not break layout.
+// Blank lines survive as paragraph breaks; single newlines become spaces.
+fn squash(raw: str) -> str {
+    let flat = raw.replace("\r\n", "\n").replace("\r", "\n").replace("\t", " ")
+    let paragraphs = flat.split("\n\n")
+    let mut out: List<str> = []
+    for paragraph in paragraphs {
+        let parts = paragraph.replace("\n", " ").split(" ")
+        let mut kept: List<str> = []
+        for part in parts {
+            if part.len() > 0 {
+                kept.push(part)
+            }
+        }
+        let line = kept.join(" ")
+        if line.len() > 0 {
+            out.push(line)
+        }
+    }
+    return out.join("\n\n")
+}
+
+fn clamp_text(raw: str, max: int) -> str
+    requires max >= 1
+    ensures result.len() <= max
+{
+    let t = squash(raw)
+    if t.len() > max {
+        return t.substr(0, max).trim()
+    }
+    return t
+}
+
+// A scheme is only useful to the browser when it is http or https. Everything
+// else — javascript:, data:, vbscript:, file:, blob: — is reported as blocked.
+fn scheme_of(u: str) -> str
+    ensures result == "http" || result == "https" || result == "" || result == "blocked"
+{
+    let i = u.index_of(":")
+    if i <= 0 {
+        return ""
+    }
+    let s = u.substr(0, i).lower()
+    if s == "http" || s == "https" {
+        return s
+    }
+    return "blocked"
+}
+
+// Remove the characters used to disguise a scheme ("java\tscript:").
+fn strip_controls(raw: str) -> str {
+    let u = raw.replace("\n", "").replace("\r", "").replace("\t", "")
+    return u.replace(" ", "").trim()
+}
+
+fn url_state(raw: str) -> str
+    ensures result == "empty" || result == "ok" || result == "blocked"
+{
+    let u = strip_controls(raw)
+    if u.is_empty() {
+        return "empty"
+    }
+    if u.len() > MAX_URL {
+        return "blocked"
+    }
+    let s = scheme_of(u)
+    if s == "" || s == "blocked" {
+        return "blocked"
+    }
+    let rest = u.substr(s.len(), u.len() - s.len())
+    if !rest.starts_with("://") {
+        return "blocked"
+    }
+    let hostpart = rest.substr(3, rest.len() - 3)
+    if hostpart.is_empty() {
+        return "blocked"
+    }
+    let segments = hostpart.split("/")
+    let host = segments[0]
+    if host.is_empty() {
+        return "blocked"
+    }
+    if host.contains("@") || host.contains("\\") || host.contains(":") {
+        return "blocked"
+    }
+    return "ok"
+}
+
+fn url_or_empty(raw: str) -> str
+    ensures result == "" || result.starts_with("http")
+{
+    let mut out = ""
+    if url_state(raw) == "ok" {
+        out = strip_controls(raw)
+    }
+    return out
+}
+
+fn read_fields(raw: str) -> List<Field> {
+    let mut out: List<Field> = []
+    if raw.is_empty() {
+        return out
+    }
+    let doc = json.decode(raw).unwrap_or(json.list())
+    let rows = json.get_list(doc, "")
+    for row in rows {
+        let pair = json.get_list(row, "")
+        if pair.len() >= 2 {
+            out.push(Field { key: json.str(pair[0]), value: json.str(pair[1]) })
+        }
+    }
+    return out
+}
+
+fn find(fields: List<Field>, key: str) -> str {
+    for f in fields {
+        if f.key == key {
+            return f.value
+        }
+    }
+    return ""
+}
+
+fn take_text(fields: List<Field>, key: str, max: int, required: bool, label: str, notes: List<Note>) -> str
+    requires max >= 1
+    ensures result.len() <= max
+{
+    let v = clamp_text(find(fields, key), max)
+    if required && v.is_empty() {
+        notes.push(Note { field: key, code: "required", message: label + " is required." })
+    }
+    return v
+}
+
+fn take_url(fields: List<Field>, key: str, label: str, notes: List<Note>) -> str
+    ensures result == "" || result.starts_with("http")
+{
+    let raw = find(fields, key)
+    let mut out = ""
+    if url_state(raw) == "blocked" {
+        notes.push(Note { field: key, code: "unsafe_url", message: label + " must be a plain http:// or https:// address." })
+    } else {
+        out = url_or_empty(raw)
+    }
+    return out
+}
+
+fn take_email(fields: List<Field>, key: str, notes: List<Note>) -> str
+    ensures result.len() <= 120
+{
+    let v = clamp_text(find(fields, key), MAX_EMAIL)
+    if v.is_empty() {
+        return v
+    }
+    let at = v.index_of("@")
+    let dot = v.index_of(".")
+    if at <= 0 || dot <= at + 1 || dot >= v.len() - 1 || v.contains(" ") {
+        notes.push(Note { field: key, code: "bad_email", message: "Email address is not complete." })
+        return ""
+    }
+    return v
+}
+
+fn rows_of(fields: List<Field>, key: str) -> List<Json> {
+    let raw = find(fields, key)
+    if raw.is_empty() {
+        let mut empty: List<Json> = []
+        return empty
+    }
+    let doc = json.decode(raw).unwrap_or(json.list())
+    return json.get_list(doc, "")
+}
+
+fn cell(row: Json, i: int) -> str {
+    let parts = json.get_list(row, "")
+    if i < 0 || i >= parts.len() {
+        return ""
+    }
+    return json.str(parts[i]).trim()
+}
+
+fn cell_int(row: Json, i: int) -> int {
+    let parts = json.get_list(row, "")
+    if i < 0 || i >= parts.len() {
+        return 0
+    }
+    return json.int(parts[i])
+}
+
+fn monogram_of(name: str) -> str
+    ensures result.len() <= 2
+{
+    let words = name.split(" ")
+    let mut out = ""
+    for w in words {
+        if w.len() > 0 && out.len() < 2 {
+            out = out + w.substr(0, 1).upper()
+        }
+    }
+    if out.is_empty() {
+        return "LY"
+    }
+    return out
+}
+
+fn normal_category(raw: str, notes: List<Note>, index: int) -> str {
+    let c = raw.lower().trim()
+    if c == "systems" || c == "web" || c == "tools" {
+        return c
+    }
+    if !c.is_empty() {
+        notes.push(Note { field: "projects", code: "category_default", message: "Project " + str(index + 1) + " had an unknown category; it is listed under Web." })
+    }
+    return "web"
+}
+
+fn note_json(notes: List<Note>) -> Json {
+    let arr = json.list()
+    for n in notes {
+        let o = json.object()
+        json.set_str(o, "field", n.field)
+        json.set_str(o, "code", n.code)
+        json.set_str(o, "message", n.message)
+        json.push(arr, o)
+    }
+    return arr
+}
+
+fn json_quote(s: str) -> str {
+    let out = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+    return "\"" + out + "\""
+}
+
+// json.push only accepts a Json value, so a list of plain strings is built as
+// JSON text and parsed back once.
+fn string_array(items: List<str>) -> Json {
+    let mut parts: List<str> = []
+    for it in items {
+        parts.push(json_quote(it))
+    }
+    return json.decode("[" + parts.join(",") + "]").unwrap_or(json.list())
+}
+
+fn stack_json(csv: str) -> Json {
+    let parts = csv.split(",")
+    let mut items: List<str> = []
+    for p in parts {
+        let item = p.trim()
+        if item.len() > 0 && items.len() < LIMIT_STACK {
+            items.push(clamp_text(item, MAX_STACK_ITEM))
+        }
+    }
+    return string_array(items)
+}
+
+fn links_json(fields: List<Field>, notes: List<Note>) -> Json {
+    let rows = rows_of(fields, "links")
+    let arr = json.list()
+    let mut n = 0
+    for row in rows {
+        if n >= LIMIT_LINKS {
+            notes.push(Note { field: "links", code: "too_many", message: "Only the first " + str(LIMIT_LINKS) + " links are kept." })
+            break
+        }
+        let label = clamp_text(cell(row, 0), MAX_LINK_LABEL)
+        let url = url_or_empty(cell(row, 1))
+        if label.is_empty() && url.is_empty() {
+            continue
+        }
+        if url.is_empty() {
+            notes.push(Note { field: "links", code: "unsafe_url", message: "Link \"" + label + "\" needs an http:// or https:// address." })
+            continue
+        }
+        let o = json.object()
+        json.set_str(o, "label", label)
+        json.set_str(o, "url", url)
+        json.push(arr, o)
+        n = n + 1
+    }
+    return arr
+}
+
+fn skills_json(fields: List<Field>, notes: List<Note>) -> Json {
+    let rows = rows_of(fields, "skills")
+    let arr = json.list()
+    let mut seen: List<str> = []
+    let mut n = 0
+    for row in rows {
+        if n >= LIMIT_SKILLS {
+            notes.push(Note { field: "skills", code: "too_many", message: "Only the first " + str(LIMIT_SKILLS) + " skills are kept." })
+            break
+        }
+        let name = clamp_text(cell(row, 0), MAX_SKILL_NAME)
+        if name.is_empty() {
+            continue
+        }
+        let key = name.lower()
+        if seen.contains(key) {
+            continue
+        }
+        seen.push(key)
+        let mut level = cell_int(row, 1)
+        if level < 1 || level > 5 {
+            level = 3
+        }
+        let o = json.object()
+        json.set_str(o, "name", name)
+        json.set_int(o, "level", level)
+        json.push(arr, o)
+        n = n + 1
+    }
+    return arr
+}
+
+fn projects_json(fields: List<Field>, notes: List<Note>) -> Json {
+    let rows = rows_of(fields, "projects")
+    let arr = json.list()
+    let mut n = 0
+    for row in rows {
+        if n >= LIMIT_PROJECTS {
+            notes.push(Note { field: "projects", code: "too_many", message: "Only the first " + str(LIMIT_PROJECTS) + " projects are kept." })
+            break
+        }
+        let title = clamp_text(cell(row, 0), MAX_PROJECT_TITLE)
+        if title.is_empty() {
+            continue
+        }
+        let category = normal_category(cell(row, 1), notes, n)
+        let live = url_or_empty(cell(row, 8))
+        let repo = url_or_empty(cell(row, 9))
+        if !cell(row, 8).is_empty() && live.is_empty() {
+            notes.push(Note { field: "projects", code: "unsafe_url", message: "\"" + title + "\" has a live link that is not http:// or https://." })
+        }
+        if !cell(row, 9).is_empty() && repo.is_empty() {
+            notes.push(Note { field: "projects", code: "unsafe_url", message: "\"" + title + "\" has a repository link that is not http:// or https://." })
+        }
+        let o = json.object()
+        json.set_str(o, "title", title)
+        json.set_str(o, "category", category)
+        json.set_str(o, "year", clamp_text(cell(row, 2), 12))
+        json.set_str(o, "summaryEn", clamp_text(cell(row, 3), MAX_SUMMARY))
+        json.set_str(o, "summaryId", clamp_text(cell(row, 4), MAX_SUMMARY))
+        json.set_str(o, "detailEn", clamp_text(cell(row, 5), MAX_DETAIL))
+        json.set_str(o, "detailId", clamp_text(cell(row, 6), MAX_DETAIL))
+        json.set(o, "stack", stack_json(cell(row, 7)))
+        json.set_str(o, "live", live)
+        json.set_str(o, "repo", repo)
+        json.push(arr, o)
+        n = n + 1
+    }
+    return arr
+}
+
+fn timeline_json(fields: List<Field>, notes: List<Note>) -> Json {
+    let rows = rows_of(fields, "timeline")
+    let arr = json.list()
+    let mut n = 0
+    for row in rows {
+        if n >= LIMIT_TIMELINE {
+            notes.push(Note { field: "timeline", code: "too_many", message: "Only the first " + str(LIMIT_TIMELINE) + " timeline entries are kept." })
+            break
+        }
+        let title = clamp_text(cell(row, 1), 80)
+        if title.is_empty() {
+            continue
+        }
+        let o = json.object()
+        json.set_str(o, "period", clamp_text(cell(row, 0), MAX_PERIOD))
+        json.set_str(o, "titleEn", title)
+        json.set_str(o, "titleId", clamp_text(cell(row, 2), 80))
+        json.set_str(o, "org", clamp_text(cell(row, 3), MAX_ORG))
+        json.set_str(o, "detailEn", clamp_text(cell(row, 4), MAX_TIMELINE_DETAIL))
+        json.set_str(o, "detailId", clamp_text(cell(row, 5), MAX_TIMELINE_DETAIL))
+        json.push(arr, o)
+        n = n + 1
+    }
+    return arr
+}
+
+fn normal_status(raw: str, warnings: List<Note>) -> str {
+    let s = raw.lower().trim()
+    if s == "open" || s == "limited" || s == "closed" {
+        return s
+    }
+    if !s.is_empty() {
+        warnings.push(Note { field: "availability", code: "status_default", message: "Unknown availability value; it is shown as open." })
+    }
+    return "open"
+}
+
+fn build_profile(fields: List<Field>, errors: List<Note>, warnings: List<Note>) -> Json {
+    let name = take_text(fields, "name", MAX_NAME, true, "Name", errors)
+    let roleEn = take_text(fields, "role_en", MAX_ROLE, false, "Role", errors)
+    let roleId = take_text(fields, "role_id", MAX_ROLE, false, "Role", errors)
+    let status = normal_status(find(fields, "availability"), warnings)
+    let statusNote = take_text(fields, "availability_note", MAX_STATUS, false, "Availability note", errors)
+    let email = take_email(fields, "email", errors)
+    let headlineEn = take_text(fields, "headline_en", MAX_HEADLINE, false, "Headline", errors)
+    let headlineId = take_text(fields, "headline_id", MAX_HEADLINE, false, "Headline", errors)
+    let bioEn = take_text(fields, "bio_en", MAX_BIO, false, "Bio", errors)
+    let bioId = take_text(fields, "bio_id", MAX_BIO, false, "Bio", errors)
+    let avatar = take_url(fields, "avatar", "Portrait URL", errors)
+    let hero = take_url(fields, "hero", "Hero image URL", errors)
+    let mono = clamp_text(find(fields, "monogram"), 2)
+    let profile = json.object()
+    json.set_str(profile, "name", name)
+    json.set_str(profile, "roleEn", roleEn)
+    json.set_str(profile, "roleId", roleId)
+    json.set_str(profile, "availability", status)
+    json.set_str(profile, "availabilityNote", statusNote)
+    json.set_str(profile, "email", email)
+    json.set_str(profile, "location", take_text(fields, "location", 60, false, "Location", errors))
+    json.set_str(profile, "monogram", mono)
+    json.set_str(profile, "initials", monogram_of(name))
+    json.set_str(profile, "avatar", avatar)
+    json.set_str(profile, "hero", hero)
+    json.set_str(profile, "headlineEn", headlineEn)
+    json.set_str(profile, "headlineId", headlineId)
+    json.set_str(profile, "bioEn", bioEn)
+    json.set_str(profile, "bioId", bioId)
+    json.set(profile, "links", links_json(fields, errors))
+    json.set(profile, "skills", skills_json(fields, warnings))
+    json.set(profile, "projects", projects_json(fields, warnings))
+    json.set(profile, "timeline", timeline_json(fields, warnings))
+    return profile
+}
+
+fn respond(raw: str) -> str {
+    let fields = read_fields(raw)
+    let mut errors: List<Note> = []
+    let mut warnings: List<Note> = []
+    let profile = build_profile(fields, errors, warnings)
+    let out = json.object()
+    json.set_str(out, "engine", ENGINE)
+    json.set_bool(out, "ok", errors.len() == 0)
+    json.set(out, "profile", profile)
+    json.set(out, "errors", note_json(errors))
+    json.set(out, "warnings", note_json(warnings))
+    return json.encode(out)
+}
+
+fn main() -> int {
+    let args = io.args()
+    let mut raw = ""
+    if args.len() > 0 {
+        raw = args[0]
+    }
+    io.println(respond(raw))
+    return 0
+}
+
+test "squash collapses runs and trims" {
+    assert_eq(squash("  a   b\n c "), "a b c")
+    assert_eq(squash(""), "")
+}
+
+test "squash keeps paragraph breaks" {
+    assert_eq(squash("one  two\n\nthree\nfour"), "one two\n\nthree four")
+    assert_eq(squash("\n\n a \n\n\n b \n\n"), "a\n\nb")
+}
+
+test "clamp_text respects the ceiling" {
+    assert_eq(clamp_text("hello", 10), "hello")
+    assert_eq(clamp_text("abcdef", 3), "abc")
+}
+
+test "http and https pass, everything else is blocked" {
+    assert_eq(url_state("https://exelyn.dev"), "ok")
+    assert_eq(url_state("http://example.com/a?b=1"), "ok")
+    assert_eq(url_state(""), "empty")
+    assert_eq(url_state("javascript:alert(1)"), "blocked")
+    assert_eq(url_state("JaVaScRiPt:alert(1)"), "blocked")
+    assert_eq(url_state("java\tscript:alert(1)"), "blocked")
+    assert_eq(url_state("data:text/html;base64,PHNjcmlwdD4="), "blocked")
+    assert_eq(url_state("vbscript:msgbox(1)"), "blocked")
+    assert_eq(url_state("file:///etc/passwd"), "blocked")
+    assert_eq(url_state("//evil.example"), "blocked")
+    assert_eq(url_state("https://user@evil.example"), "blocked")
+    assert_eq(url_state("https://evil.example\\@good.example"), "blocked")
+    assert_eq(url_state("https://"), "blocked")
+}
+
+test "url_or_empty never returns a blocked scheme" {
+    assert_eq(url_or_empty("https://ok.example"), "https://ok.example")
+    assert_eq(url_or_empty("javascript:alert(1)"), "")
+}
+
+test "monogram picks the first two initials" {
+    assert_eq(monogram_of("Dara Prameswari"), "DP")
+    assert_eq(monogram_of("dara"), "D")
+    assert_eq(monogram_of(""), "LY")
+}
+
+test "read_fields reads named pairs" {
+    let fields = read_fields(r#"[["name","Ada"],["role","Engineer"]]"#)
+    assert_eq(find(fields, "name"), "Ada")
+    assert_eq(find(fields, "role"), "Engineer")
+    assert_eq(find(fields, "missing"), "")
+}
+
+test "availability falls back to open with a warning" {
+    let out = respond(r#"[["name","Ada"],["availability","maybe"]]"#)
+    assert(out.contains("\"availability\":\"open\""))
+    assert(out.contains("status_default"))
+}
+
+test "respond rejects a missing name and a bad email" {
+    let out = respond(r#"[["name","   "],["email","bad"]]"#)
+    assert(out.contains("\"ok\":false"))
+    assert(out.contains("required"))
+    assert(out.contains("bad_email"))
+    assert(out.contains("lyn-1.3.0"))
+}
+
+test "respond normalises a full profile" {
+    let raw = r#"[["name","  Dara   Prameswari "],["role_en","Frontend Engineer"],["role_id","Engineer frontend"],["availability","open"],["availability_note","Q1 2027"],["email","dara@example.com"],["headline_en","Interfaces that stay out of the way"],["headline_id","Antarmuka yang tidak mengganggu"],["bio_en","I build product UI."],["bio_id","Saya membangun UI produk."],["avatar","https://images.example.com/a.jpg"],["hero","javascript:alert(1)"],["links","[[\"GitHub\",\"https://github.com/dara\"],[\"Bad\",\"javascript:alert(1)\"]]"],["skills","[[\"TypeScript\",5],[\"typescript\",4],[\"Rust\",0]]"],["projects","[[\"Ledger\",\"systems\",\"2025\",\"A ledger.\",\"Sebuah buku besar.\",\"Long detail.\",\"Detail panjang.\",\"Rust,SQLite\",\"https://a.example\",\"\"]]"],["timeline","[[\"2024\",\"Engineer\",\"Insinyur\",\"Acme\",\"Shipped things.\",\"Mengirim hal.\"]]"]]"#
+    let out = respond(raw)
+    assert(out.contains("\"engine\":\"lyn-1.3.0\""))
+    assert(out.contains("\"ok\":false"))
+    assert(out.contains("unsafe_url"))
+    assert(out.contains("\"name\":\"Dara Prameswari\""))
+    assert(out.contains("\"initials\":\"DP\""))
+    assert(out.contains("\"hero\":\"\""))
+    assert(out.contains("\"category\":\"systems\""))
+    assert(out.contains("\"availability\":\"open\""))
+    assert(out.contains("\"roleId\":\"Engineer frontend\""))
+    assert(out.contains("\"level\":5"))
+    assert(!out.contains("javascript"))
+    assert(!out.contains("\"level\":4"))
+    assert(out.contains("bad_email") == false)
+}
