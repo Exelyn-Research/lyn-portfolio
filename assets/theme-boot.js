@@ -7,10 +7,15 @@
     }
     document.documentElement.setAttribute("data-theme", stored);
 
-    var requested = new URLSearchParams(location.search).get("t");
+    var params = new URLSearchParams(location.search);
+    var requested = params.get("t");
     if (requested && /^[a-z]+$/.test(requested)) {
       document.documentElement.setAttribute("data-template", requested);
     }
+
+    var shared = Boolean(params.get("id")) || /(?:^|[#&])p=/.test(location.hash);
+    var edit = params.get("edit") === "1" || /(?:^|[&#])edit=1(?:&|$)/.test(location.hash);
+    document.documentElement.setAttribute("data-mode", shared && !edit ? "public" : "studio");
   } catch (err) {
     document.documentElement.setAttribute("data-theme", "dark");
   }

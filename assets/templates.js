@@ -177,7 +177,6 @@
 
   function statusPill(ctx, profile) {
     return el("p", { class: "status-pill", "data-status": profile.availability }, [
-      el("span", { class: "status-dot", "aria-hidden": "true" }),
       el("span", null, [ctx.statusLabel(profile)]),
       profile.availabilityNote ? el("span", { class: "status-note" }, [profile.availabilityNote]) : null
     ]);
@@ -244,9 +243,9 @@
     var list = el("ul", { class: "skill-pills" });
     (profile.skills || []).forEach(function (skill) {
       var level = Math.max(1, Math.min(5, Number(skill.level) || 3));
-      var dots = el("span", { class: "dots", "aria-label": level + " / 5" });
-      for (var i = 1; i <= 5; i++) dots.appendChild(el("i", { class: i <= level ? "on" : "" }));
-      list.appendChild(el("li", null, [el("span", null, [skill.name]), dots]));
+      var bars = el("span", { class: "skill-level-bars", "aria-label": level + " / 5" });
+      for (var i = 1; i <= 5; i++) bars.appendChild(el("i", { class: i <= level ? "on" : "" }));
+      list.appendChild(el("li", null, [el("span", null, [skill.name]), bars]));
     });
     return list;
   }
@@ -649,7 +648,7 @@
             var level = Math.max(1, Math.min(5, Number(skill.level) || 3));
             return el("li", null, [
               el("span", null, [skill.name]),
-              el("span", { class: "ed-dots", "aria-label": level + " / 5" }, ["●".repeat(level) + "○".repeat(5 - level)])
+              el("span", { class: "ed-level", "aria-label": level + " / 5" }, [level + " / 5"])
             ]);
           }))
         ]),
@@ -1119,7 +1118,7 @@
       el("span", { class: "term-dim" }, [" · " + (profile.location || "—")])
     ]));
     body.appendChild(el("p", { class: "term-out term-status" }, [
-      el("span", { class: "term-ok" }, ["● " + ctx.statusLabel(profile)]),
+      el("span", { class: "term-ok" }, ["[ " + ctx.statusLabel(profile) + " ]"]),
       profile.availabilityNote ? el("span", { class: "term-dim" }, [" · " + profile.availabilityNote]) : null
     ]));
 
@@ -1186,7 +1185,7 @@
     return pageWrap("terminal", [
       el("div", { class: "term-window", id: "top" }, [
         el("div", { class: "term-bar" }, [
-          el("span", { class: "term-dots", "aria-hidden": "true" }, [el("i"), el("i"), el("i")]),
+          el("span", { class: "term-path" }, ["~/portfolio"]),
           el("span", { class: "term-title" }, [profile.name + " — " + ctx.t("terminal.title")])
         ]),
         body

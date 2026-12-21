@@ -167,12 +167,19 @@
       "field.period": "Period",
       "field.org": "Organisation",
       "field.photos": "Project photos",
-      "share.cleanTitle": "Your site link",
-      "share.cleanBody": "This link opens the site with your chosen layout. It stays short.",
+      "share.studioTitle": "Studio link",
+      "share.studioBody": "Opens the editor on this browser. Use the public link below to share.",
+      "share.linksTitle": "Public and owner links",
+      "share.linksBody": "The public link opens the portfolio without studio controls. The owner link reopens the editor.",
+      "share.generateLinks": "Generate links",
+      "share.publicLabel": "Public portfolio link",
+      "share.publicNote": "For bio, CV, and clients (clean read-only view, no editor buttons)",
+      "share.ownerLabel": "Owner edit link",
+      "share.ownerNote": "Private link to re-open and edit this portfolio later",
       "share.copy": "Copy",
       "share.copied": "Copied",
       "share.publishTitle": "Publish a short link",
-      "share.publishBody": "The profile is stored on the provider you choose. The link carries only a short id.",
+      "share.publishBody": "The profile is stored on the provider you choose. The public link is read-only; the owner link reopens the editor.",
       "share.provider": "Provider",
       "share.provider.paste": "Quick paste (365 days, no setup)",
       "share.provider.supabase": "Supabase Storage",
@@ -189,7 +196,7 @@
       "share.customEndpoint": "Endpoint URL",
       "share.publish": "Publish",
       "share.publishing": "Publishing…",
-      "share.published": "Published. Here is the link:",
+      "share.published": "Published. Public and owner links:",
       "share.expires": "Link expires in",
       "share.days": "days.",
       "share.notReady": "Finish the required fields before publishing.",
@@ -198,7 +205,8 @@
       "share.notConfigured": "Add the provider settings first.",
       "share.hashTitle": "Offline link",
       "share.hashBody": "A compressed link keeps everything in the URL. It works without a server, but it is long and some apps truncate it.",
-      "share.hashCopy": "Copy offline link",
+      "share.hashPublic": "Copy offline public link",
+      "share.hashOwner": "Copy offline owner link",
       "share.hashTooBig": "This profile is too large for a URL. Use a published link or the HTML file.",
       "share.htmlTitle": "One-file HTML",
       "share.htmlBody": "Download a single portfolio.html with the photos, layout, theme, and engine inside. Drop it on Netlify, GitHub Pages, or any static host.",
@@ -376,12 +384,19 @@
       "field.period": "Periode",
       "field.org": "Organisasi",
       "field.photos": "Foto proyek",
-      "share.cleanTitle": "Tautan situs Anda",
-      "share.cleanBody": "Tautan ini membuka situs dengan tata letak pilihan Anda. Tetap pendek.",
+      "share.studioTitle": "Tautan studio",
+      "share.studioBody": "Membuka editor di peramban ini. Gunakan tautan publik di bawah untuk membagikan.",
+      "share.linksTitle": "Tautan publik dan pemilik",
+      "share.linksBody": "Tautan publik membuka portofolio tanpa kontrol studio. Tautan pemilik membuka kembali editor.",
+      "share.generateLinks": "Buat tautan",
+      "share.publicLabel": "Tautan portofolio publik",
+      "share.publicNote": "Untuk bio, CV, dan klien (tampilan baca bersih, tanpa tombol editor)",
+      "share.ownerLabel": "Tautan edit pemilik",
+      "share.ownerNote": "Tautan privat untuk membuka dan mengedit portofolio ini lagi",
       "share.copy": "Salin",
       "share.copied": "Disalin",
       "share.publishTitle": "Terbitkan tautan pendek",
-      "share.publishBody": "Profil disimpan di penyedia yang Anda pilih. Tautannya hanya membawa id pendek.",
+      "share.publishBody": "Profil disimpan di penyedia yang Anda pilih. Tautan publik bersifat baca saja; tautan pemilik membuka kembali editor.",
       "share.provider": "Penyedia",
       "share.provider.paste": "Tempel cepat (365 hari, tanpa penyiapan)",
       "share.provider.supabase": "Supabase Storage",
@@ -398,7 +413,7 @@
       "share.customEndpoint": "URL endpoint",
       "share.publish": "Terbitkan",
       "share.publishing": "Menerbitkan…",
-      "share.published": "Terbit. Ini tautannya:",
+      "share.published": "Terbit. Tautan publik dan pemilik:",
       "share.expires": "Tautan kedaluwarsa dalam",
       "share.days": "hari.",
       "share.notReady": "Lengkapi kolom wajib sebelum menerbitkan.",
@@ -407,7 +422,8 @@
       "share.notConfigured": "Isi pengaturan penyedia dulu.",
       "share.hashTitle": "Tautan offline",
       "share.hashBody": "Tautan terkompresi menyimpan semuanya di URL. Bisa dipakai tanpa server, tetapi panjang dan sebagian aplikasi memotongnya.",
-      "share.hashCopy": "Salin tautan offline",
+      "share.hashPublic": "Salin tautan publik offline",
+      "share.hashOwner": "Salin tautan pemilik offline",
       "share.hashTooBig": "Profil ini terlalu besar untuk URL. Gunakan tautan terbit atau berkas HTML.",
       "share.htmlTitle": "HTML satu berkas",
       "share.htmlBody": "Unduh satu portfolio.html berisi foto, tata letak, tema, dan mesin di dalamnya. Taruh di Netlify, GitHub Pages, atau host statis mana pun.",
@@ -614,6 +630,9 @@
     wasmBytes: null,
     lastFocus: null,
     fromUrl: false,
+    publicView: false,
+    hashPayload: false,
+    publishedUrl: "",
     autosave: "saved",
     renderedOnce: false,
     lightbox: null
@@ -621,6 +640,28 @@
 
   var standalone = Boolean(root.__LYN_STANDALONE__);
   if (standalone) document.documentElement.setAttribute("data-standalone", "");
+
+  function setMode(mode) {
+    document.documentElement.setAttribute("data-mode", mode);
+    document.body.setAttribute("data-mode", mode);
+  }
+
+  function stripStudioUi() {
+    [
+      "[data-template-open]",
+      "[data-open-customizer]",
+      "[data-share-open]",
+      "[data-share-only]",
+      "#template-pop",
+      "#customizer",
+      ".drawer-backdrop",
+      ".footer-note"
+    ].forEach(function (selector) {
+      Array.prototype.forEach.call(document.querySelectorAll(selector), function (node) {
+        if (node.parentNode) node.parentNode.removeChild(node);
+      });
+    });
+  }
 
   function t(key) {
     var table = I18N[state.lang] || I18N.en;
@@ -931,7 +972,7 @@
   /* ---------------------------------------------------------- autosave -- */
 
   function saveDraft() {
-    if (standalone) return;
+    if (standalone || state.publicView) return;
     state.autosave = "saving";
     var ok = UI.writeStored(DRAFT_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), profile: state.draft }));
     state.autosave = ok ? "saved" : "full";
@@ -1122,6 +1163,7 @@
   }
 
   function refresh() {
+    state.publishedUrl = "";
     state.profile = normalizeProfile(state.draft);
     render(state.profile);
     validateSoon();
@@ -1205,6 +1247,7 @@
   function setTemplate(id) {
     var entry = Templates.meta(id);
     if (!entry || entry.id !== id) return;
+    state.publishedUrl = "";
     state.draft.template = id;
     state.profile.template = id;
     updateUrl();
@@ -1403,6 +1446,7 @@
   /* ------------------------------------------------------------- urls -- */
 
   function updateUrl() {
+    if (state.publicView) return;
     var template = state.draft.template;
     var next = location.pathname + (template && template !== "glass" ? "?t=" + encodeURIComponent(template) : "");
     try { history.replaceState(null, "", next); } catch (err) { /* file:// */ }
@@ -1431,6 +1475,7 @@
   /* --------------------------------------------------------- controller -- */
 
   function loadProfile(profile, announce) {
+    state.publishedUrl = "";
     state.draft = normalizeProfile(profile);
     state.profile = normalizeProfile(state.draft);
     updateUrl();
@@ -1488,11 +1533,29 @@
   function publish(provider) {
     var settings = config();
     settings.provider = provider || settings.provider;
-    return Share.publish(state.profile, settings);
+    return Share.publish(state.profile, settings).then(function (result) {
+      if (result && result.url) state.publishedUrl = result.url;
+      return result;
+    });
   }
 
   function hashLink() {
     return Share.hashLink(state.profile);
+  }
+
+  function publicLink() {
+    if (state.publishedUrl) return Promise.resolve(state.publishedUrl);
+    return Share.hashLink(state.profile);
+  }
+
+  function editLink() {
+    return publicLink().then(function (url) {
+      return url ? Share.withEdit(url) : "";
+    });
+  }
+
+  function withEdit(url) {
+    return Share.withEdit(url);
   }
 
   var api = {
@@ -1524,6 +1587,10 @@
     copy: copyText,
     cleanLink: cleanLink,
     hashLink: hashLink,
+    publicLink: publicLink,
+    editLink: editLink,
+    withEdit: withEdit,
+    isPublic: function () { return state.publicView; },
     autosaveStatus: function () { return state.autosave; },
     validation: function () { return state.validation; },
     engineReady: function () { return Boolean(state.engine); },
@@ -1603,6 +1670,19 @@
       });
     }
 
+    document.addEventListener("click", function (event) {
+      if (!state.publicView || !state.hashPayload) return;
+      var link = event.target && event.target.closest ? event.target.closest('a[href^="#"]') : null;
+      if (!link) return;
+      var href = link.getAttribute("href");
+      if (!href || href === "#") return;
+      event.preventDefault();
+      var id = href.slice(1);
+      var target = document.getElementById(id);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      else if (id === "top") window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
     document.addEventListener("pointermove", function (event) {
       var target = event.target && event.target.closest ? event.target.closest(".glassy") : null;
       if (!target) return;
@@ -1647,7 +1727,6 @@
     if (!stage) return;
     UI.clear(stage);
     stage.appendChild(UI.el("div", { class: "loading" }, [
-      UI.el("span", { class: "loading-dot", "aria-hidden": "true" }),
       UI.el("p", null, [t("toast.opening")])
     ]));
   }
@@ -1672,6 +1751,17 @@
     var initial = null;
     var params = new URLSearchParams(location.search);
     var sharedId = params.get("id");
+    var editParam = params.get("edit") === "1" || /(?:^|[&#])edit=1(?:&|$)/.test(location.hash);
+    var hashPayload = /(?:^|[#&])p=/.test(location.hash);
+    state.hashPayload = hashPayload;
+    state.publicView = standalone || ((Boolean(sharedId) || hashPayload) && !editParam);
+    setMode(state.publicView ? "public" : "studio");
+    if (state.publicView) stripStudioUi();
+    if (editParam && !state.publicView) {
+      if (sharedId) state.publishedUrl = Share.shortLink(sharedId);
+      else if (hashPayload) state.publishedUrl = Share.baseUrl() + location.hash.replace(/([&#])edit=1(?:&.*)?$/, "");
+    }
+
     if (root.__LYN_SEED__) {
       initial = root.__LYN_SEED__;
     } else if (sharedId) {
@@ -1701,7 +1791,7 @@
     applyLanguage(state.lang, false, false);
     buildTemplatePop();
     bindEvents();
-    if (root.LynEditor) root.LynEditor.mount(api);
+    if (!state.publicView && root.LynEditor) root.LynEditor.mount(api);
     render(state.profile);
     updateUrl();
     await bootEngine();

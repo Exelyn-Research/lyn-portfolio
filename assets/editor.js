@@ -588,6 +588,14 @@
     return row;
   }
 
+  function linkBlock(labelKey, noteKey, url) {
+    var block = el("div", { class: "share-link-block" });
+    block.appendChild(el("p", { class: "share-link-label" }, [t(labelKey)]));
+    block.appendChild(el("p", { class: "panel-note" }, [t(noteKey)]));
+    block.appendChild(linkRow(url));
+    return block;
+  }
+
   function configField(labelKey, key, type) {
     var wrap = el("div", { class: "field" });
     var id = "cfg-" + key;
@@ -615,10 +623,35 @@
     var validation = state.api.validation();
     var ready = state.api.engineReady() && validation && validation.ok;
 
-    body.appendChild(panel("share.cleanTitle", [
-      el("p", { class: "panel-note" }, [t("share.cleanBody")]),
+    body.appendChild(panel("share.studioTitle", [
+      el("p", { class: "panel-note" }, [t("share.studioBody")]),
       linkRow(state.api.cleanLink())
     ]));
+
+    var linkPanel = el("section", { class: "panel" });
+    linkPanel.appendChild(el("h3", null, [t("share.linksTitle")]));
+    linkPanel.appendChild(el("p", { class: "panel-note" }, [t("share.linksBody")]));
+    var linkResults = el("div", { class: "share-link-results" });
+    var generateLinks = el("button", { class: "btn btn-primary", type: "button", "data-generate-links": "" }, [t("share.generateLinks")]);
+    generateLinks.addEventListener("click", function () {
+      generateLinks.disabled = true;
+      clear(linkResults);
+      state.api.publicLink().then(function (url) {
+        if (!url) {
+          linkResults.appendChild(el("p", { class: "publish-error" }, [t("share.hashTooBig")]));
+          return;
+        }
+        linkResults.appendChild(linkBlock("share.publicLabel", "share.publicNote", url));
+        linkResults.appendChild(linkBlock("share.ownerLabel", "share.ownerNote", state.api.withEdit(url)));
+      }).catch(function () {
+        linkResults.appendChild(el("p", { class: "publish-error" }, [t("share.failed")]));
+      }).then(function () {
+        generateLinks.disabled = false;
+      });
+    });
+    linkPanel.appendChild(generateLinks);
+    linkPanel.appendChild(linkResults);
+    body.appendChild(linkPanel);
 
     var publishPanel = el("section", { class: "panel" });
     publishPanel.appendChild(el("h3", null, [t("share.publishTitle")]));
@@ -671,7 +704,8 @@
       clear(resultBox);
       state.api.publish(config.provider).then(function (result) {
         resultBox.appendChild(el("p", { class: "publish-ok" }, [t("share.published")]));
-        resultBox.appendChild(linkRow(result.url));
+        resultBox.appendChild(linkBlock("share.publicLabel", "share.publicNote", result.url));
+        resultBox.appendChild(linkBlock("share.ownerLabel", "share.ownerNote", state.api.withEdit(result.url)));
         if (result.expires) {
           resultBox.appendChild(el("p", { class: "panel-note" }, [t("share.expires") + " " + result.expires + " " + t("share.days")]));
         }
@@ -692,18 +726,20 @@
     publishPanel.appendChild(resultBox);
     body.appendChild(publishPanel);
 
-    var hashButton = actionButton("share.hashCopy", "btn-quiet", function () {
+    function copyHash(edit) {
       state.api.hashLink().then(function (url) {
         if (!url) {
           state.api.toast(t("share.hashTooBig"));
           return;
         }
-        return state.api.copy(url).then(function () { state.api.toast(t("share.copied")); });
+        return state.api.copy(edit ? state.api.withEdit(url) : url).then(function () { state.api.toast(t("share.copied")); });
       }).catch(function () { state.api.toast(t("toast.copyFail")); });
-    });
+    }
+    var hashPublic = actionButton("share.hashPublic", "btn-quiet", function () { copyHash(false); });
+    var hashOwner = actionButton("share.hashOwner", "btn-quiet", function () { copyHash(true); });
     body.appendChild(panel("share.hashTitle", [
       el("p", { class: "panel-note" }, [t("share.hashBody")]),
-      hashButton
+      el("div", { class: "action-row" }, [hashPublic, hashOwner])
     ]));
 
     body.appendChild(panel("share.htmlTitle", [

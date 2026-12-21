@@ -31,6 +31,13 @@
     return baseUrl() + "?id=" + encodeURIComponent(id);
   }
 
+  function withEdit(url) {
+    if (!url) return "";
+    if (/[?&]edit=1(?:&|$)/.test(url)) return url;
+    if (url.indexOf("#") >= 0) return url + "&edit=1";
+    return url + (url.indexOf("?") >= 0 ? "&" : "?") + "edit=1";
+  }
+
   function payloadOf(profile) {
     return JSON.stringify({
       v: VERSION,
@@ -248,11 +255,12 @@
     Array.prototype.forEach.call(html.querySelectorAll("script, link[rel='stylesheet'], link[rel='preload'], link[rel='icon'], meta[http-equiv='Content-Security-Policy']"), function (node) {
       node.remove();
     });
-    Array.prototype.forEach.call(html.querySelectorAll("[data-editor-only], [data-share-only], [data-open-customizer], [data-template-open], .drawer-backdrop, #customizer, #share-modal, #template-pop, [data-toast]"), function (node) {
+    Array.prototype.forEach.call(html.querySelectorAll("[data-editor-only], [data-share-only], [data-share-open], [data-open-customizer], [data-template-open], .drawer-backdrop, #customizer, #share-modal, #template-pop, [data-toast], .footer-note"), function (node) {
       node.remove();
     });
     html.className = "";
     html.setAttribute("data-standalone", "");
+    html.setAttribute("data-mode", "public");
     html.setAttribute("data-theme", options.theme || "dark");
     html.setAttribute("data-template", profile.template || "glass");
     html.setAttribute("lang", options.lang === "id" ? "id" : "en");
@@ -277,6 +285,7 @@
       "window.__LYN_THEME__=\"" + (options.theme === "light" ? "light" : "dark") + "\";";
     var body = html.querySelector("body");
     body.className = "";
+    body.setAttribute("data-mode", "public");
     body.removeAttribute("style");
     var nav = body.querySelector("[data-nav]");
     if (nav) nav.classList.remove("is-open");
@@ -329,6 +338,7 @@
     DEFAULT_CONFIG: DEFAULT_CONFIG,
     baseUrl: baseUrl,
     shortLink: shortLink,
+    withEdit: withEdit,
     payloadOf: payloadOf,
     encodeProfile: encodeProfile,
     decodeHash: decodeHash,

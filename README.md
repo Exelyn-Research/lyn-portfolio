@@ -14,7 +14,9 @@ python3 -m http.server 8000
 
 Open <http://localhost:8000>. A static server is required because browsers do not load `.wasm` from `file://`.
 
-Press **Customize** to edit. The preview updates as you type. Everything is autosaved in `localStorage`; the draft never leaves the browser unless you explicitly publish or share.
+The root page is the studio. Press **Customize** to edit; the preview updates as you type. Everything is autosaved in `localStorage`; the draft never leaves the browser unless you explicitly publish or share.
+
+A shared link opens the **public view**: the portfolio without the template switcher, Customize button, Share button, or editor drawer. Add `&edit=1` to the same link to reopen the studio.
 
 ## The ten templates
 
@@ -48,17 +50,41 @@ Uploads are decoded in the browser with `createImageBitmap` (with an `Image` fal
 
 ## Sharing
 
-### 1. Clean site link
+### 1. Studio link
 
-The **Your site link** field is the page URL, optionally with `?t=<template>`:
+The **Studio link** field is the page URL, optionally with `?t=<template>`:
 
 ```
 https://example.com/portfolio/?t=editorial
 ```
 
-It opens the site with that layout. The profile itself stays in the visitor's browser unless you publish it.
+It opens the studio on this browser. The profile itself stays in the visitor's browser unless you publish it or generate a public link.
 
-### 2. Short link (`?id=…`)
+### 2. Public portfolio link (`?id=…` or `#p=…`)
+
+The **Public portfolio link** opens a clean, read-only portfolio. It hides the top-bar template dropdown, the Customize button, the Share button, the template gallery, and the customizer drawer. Visitors keep the language switch, the theme switch, the section navigation, the photo lightbox, and the Lyn footer badge.
+
+The shared URL stays in the address bar, so a refresh or a copy from the browser works. The app does not write the shared profile into the visitor's draft.
+
+```
+https://example.com/portfolio/?id=dp~ABC123
+https://example.com/portfolio/#p=1.…
+```
+
+### 3. Owner edit link (`&edit=1`)
+
+The **Owner edit link** appends `edit=1` to the public link:
+
+```
+https://example.com/portfolio/?id=dp~ABC123&edit=1
+https://example.com/portfolio/#p=1.…&edit=1
+```
+
+It opens the full studio with the template switcher, Customize drawer, and Share panel. The profile is saved to this browser's `localStorage`, so edits survive a refresh after the link loads. Keep this link private.
+
+**Share → Public and owner links → Generate links** shows both URLs with copy buttons. The same two URLs appear after **Publish**.
+
+### 4. Short link (`?id=…`)
 
 **Share → Publish a short link** sends the compressed profile to a provider and returns a link such as:
 
@@ -75,21 +101,23 @@ Providers:
 
 The provider settings are stored in `localStorage`. The link carries only the provider and id, not the profile.
 
-### 3. Offline link (`#p=…`)
+### 5. Offline link (`#p=…`)
 
-**Copy offline link** compresses the profile with LZ-string and puts it in the URL fragment. It needs no server and works from a static file, but the URL grows with the profile; photos make it long and some apps truncate it. Use it for small, text-only profiles.
+**Copy offline public link** and **Copy offline owner link** compress the profile with LZ-string and put it in the URL fragment. They need no server and work from a static file, but the URL grows with the profile; photos make it long and some apps truncate it. Use it for small, text-only profiles.
 
-### 4. Standalone `portfolio.html`
+### 6. Standalone `portfolio.html`
 
-**Download portfolio.html** builds one self-contained file: your profile, the chosen template and theme, the CSS, the JavaScript, and the WASM core. It has no editor and no template switcher. Drop it on Netlify Drop, GitHub Pages, or Vercel, or open it locally. The file works offline.
+**Download portfolio.html** builds one self-contained file: your profile, the chosen template and theme, the CSS, the JavaScript, and the WASM core. It is always a pure public view: no editor, no template switcher, no Customize or Share controls. Drop it on Netlify Drop, GitHub Pages, or Vercel, or open it locally. The file works offline.
 
-### 5. JSON backup
+### 7. JSON backup
 
 **Export JSON** saves the profile as a readable backup. **Import JSON** restores it. The draft is also autosaved to `localStorage` on every change, so a refresh does not lose work.
 
 ## Privacy
 
 The draft, images, and settings live in `localStorage`. Nothing is sent anywhere until you press **Publish** or **Copy offline link** and choose to share it. Publishing sends the profile to the provider you select; that provider's retention and visibility rules apply. dpaste and public gists are public. There is no analytics, account system, or tracking script.
+
+A public view does not save the shared profile into the visitor's draft; only the owner edit link (`&edit=1`) opens the studio and autosaves.
 
 ## The Lyn core
 
