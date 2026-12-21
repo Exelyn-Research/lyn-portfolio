@@ -88,6 +88,13 @@
       "showcase.next": "Next work",
       "showcase.hint": "Scroll sideways",
       "terminal.title": "portfolio",
+      "terminal.path": "~/portfolio",
+      "terminal.prompt.whoami": "whoami",
+      "terminal.prompt.about": "cat about.txt",
+      "terminal.prompt.work": "ls work/",
+      "terminal.prompt.skills": "skills --list",
+      "terminal.prompt.history": "history",
+      "terminal.prompt.contact": "contact --all",
       "footer.built": "Built with Lyn · Exelyn Research",
       "modal.close": "Close",
       "modal.photos": "Photos",
@@ -118,6 +125,9 @@
       "editor.skills": "Skills",
       "editor.projects": "Projects",
       "editor.timeline": "History",
+      "editor.labels": "Page labels",
+      "editor.navLabel": "Navigation",
+      "editor.labelsHint": "Button, navigation, and small UI text. Headings and body copy can also be clicked directly on the page.",
       "editor.addLink": "Add a link",
       "editor.addSkill": "Add a skill",
       "editor.addProject": "Add a project",
@@ -136,6 +146,11 @@
       "editor.autosave.saving": "Saving draft…",
       "editor.autosave.full": "Browser storage is full. Export a backup.",
       "editor.autosave.off": "Autosave is off in this browser.",
+      "inline.edit": "Click to edit",
+      "inline.save": "Save",
+      "inline.cancel": "Cancel",
+      "inline.hint": "Enter to save · Esc to cancel",
+      "inline.hintMultiline": "Ctrl+Enter to save · Esc to cancel",
       "editor.engineLoading": "Starting the Lyn engine…",
       "editor.engineReady": "Lyn 1.3.0 engine ready · contract checks pass",
       "editor.engineFailed": "The Lyn engine did not load. Editing is paused.",
@@ -161,6 +176,7 @@
       "field.summary": "Summary",
       "field.detail": "Case study",
       "field.stack": "Tools (comma separated)",
+      "field.tool": "Tool",
       "field.live": "Live URL",
       "field.repo": "Repository URL",
       "field.period": "Period",
@@ -304,6 +320,13 @@
       "showcase.next": "Karya berikutnya",
       "showcase.hint": "Geser ke samping",
       "terminal.title": "portofolio",
+      "terminal.path": "~/portofolio",
+      "terminal.prompt.whoami": "whoami",
+      "terminal.prompt.about": "cat tentang.txt",
+      "terminal.prompt.work": "ls karya/",
+      "terminal.prompt.skills": "skills --list",
+      "terminal.prompt.history": "riwayat",
+      "terminal.prompt.contact": "kontak --all",
       "footer.built": "Dibuat dengan Lyn · Exelyn Research",
       "modal.close": "Tutup",
       "modal.photos": "Foto",
@@ -334,6 +357,9 @@
       "editor.skills": "Keahlian",
       "editor.projects": "Proyek",
       "editor.timeline": "Riwayat",
+      "editor.labels": "Label halaman",
+      "editor.navLabel": "Navigasi",
+      "editor.labelsHint": "Teks tombol, navigasi, dan antarmuka kecil. Judul dan isi juga bisa diklik langsung di halaman.",
       "editor.addLink": "Tambah tautan",
       "editor.addSkill": "Tambah keahlian",
       "editor.addProject": "Tambah proyek",
@@ -352,6 +378,11 @@
       "editor.autosave.saving": "Menyimpan draf…",
       "editor.autosave.full": "Penyimpanan peramban penuh. Ekspor cadangan.",
       "editor.autosave.off": "Simpan otomatis mati di peramban ini.",
+      "inline.edit": "Klik untuk mengubah",
+      "inline.save": "Simpan",
+      "inline.cancel": "Batal",
+      "inline.hint": "Enter untuk simpan · Esc untuk batal",
+      "inline.hintMultiline": "Ctrl+Enter untuk simpan · Esc untuk batal",
       "editor.engineLoading": "Menyalakan mesin Lyn…",
       "editor.engineReady": "Mesin Lyn 1.3.0 siap · kontrak terpenuhi",
       "editor.engineFailed": "Mesin Lyn gagal dimuat. Penyuntingan dijeda.",
@@ -377,6 +408,7 @@
       "field.summary": "Ringkasan",
       "field.detail": "Studi kasus",
       "field.stack": "Perkakas (pisahkan dengan koma)",
+      "field.tool": "Alat",
       "field.live": "URL situs",
       "field.repo": "URL repositori",
       "field.period": "Periode",
@@ -460,8 +492,8 @@
       name: "Ayla Nurhaliza",
       roleEn: "Designer and writer",
       roleId: "Desainer dan penulis",
-      availability: "limited",
-      availabilityNote: "Two slots open this spring",
+      availability: "open",
+      availabilityNote: "",
       email: "hello@example.com",
       location: "Yogyakarta, Indonesia",
       monogram: "",
@@ -672,8 +704,10 @@
     return profile[base + (suffix === "Id" ? "En" : "Id")] || "";
   }
 
-  function statusLabel(profile) {
-    return t(STATUS_KEYS[profile.availability] || "status.open");
+  function labelText(key) {
+    var labels = state.profile && state.profile.labels;
+    var value = labels && Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : "";
+    return typeof value === "string" && value ? value : t(key);
   }
 
   function categoryLabel(category) {
@@ -696,6 +730,13 @@
     if (!STATUS_KEYS[out.availability]) out.availability = "open";
     out.avatar = UI.safeImage(out.avatar);
     out.hero = UI.safeImage(out.hero);
+
+    var labels = out.labels && typeof out.labels === "object" ? out.labels : {};
+    out.labels = {};
+    Object.keys(labels).forEach(function (key) {
+      var value = typeof labels[key] === "string" ? labels[key].trim() : "";
+      if (value) out.labels[key] = value;
+    });
 
     var sections = out.sections && typeof out.sections === "object" ? out.sections : {};
     out.sections = {
@@ -845,14 +886,15 @@
 
   function applyLanguage(next, persist, syncForm) {
     state.lang = next === "id" ? "id" : "en";
+    if (inlineEditor && !inlineEditor.hidden) closeInlineEditor();
     document.documentElement.setAttribute("lang", state.lang);
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (node) {
       var key = node.getAttribute("data-i18n");
-      if (key) node.textContent = t(key);
+      if (key) node.textContent = labelText(key);
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (node) {
       var key = node.getAttribute("data-i18n-aria");
-      if (key) node.setAttribute("aria-label", t(key));
+      if (key) node.setAttribute("aria-label", labelText(key));
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-lang") === state.lang));
@@ -918,6 +960,7 @@
       if (seq !== validationSeq) return;
       state.validation = result;
       state.profile = normalizeProfile(UI.attachImages(result.profile, state.draft));
+      state.profile.labels = state.draft.labels || {};
       render(state.profile);
       renderIssues(result);
     } catch (err) {
@@ -989,6 +1032,535 @@
   }
 
 
+  /* --------------------------------------------------------- inline edit -- */
+
+  var inlineEditor = null;
+  var inlineEditState = { path: "", kind: "text", origin: null, input: null, label: null, field: null, hint: null, save: null, cancel: null, close: null };
+  var STAGE_LABEL_KEYS = [
+    ["about.kicker", "about"], ["about.title", "about"], ["about.role", ""],
+    ["about.based", ""], ["about.email", ""], ["about.links", "about"],
+    ["about.atGlance", "about"],
+    ["work.kicker", "work"], ["work.title", "work"], ["work.sub", "work"],
+    ["skills.kicker", "skills"], ["skills.title", "skills"], ["skills.timeline", "skills"],
+    ["timeline.kicker", "timeline"], ["timeline.title", "timeline"],
+    ["contact.kicker", "contact"], ["contact.title", "contact"], ["contact.body", "contact"],
+    ["gallery.kicker", "top", true], ["editorial.issue", "top", true], ["swiss.name", ""],
+    ["swiss.stack", ""], ["showcase.hint", ""], ["terminal.title", "top", true],
+    ["terminal.path", "top"], ["terminal.prompt.whoami", "top"], ["terminal.prompt.about", "top"],
+    ["terminal.prompt.work", "top"], ["terminal.prompt.skills", "top"], ["terminal.prompt.history", "top"],
+    ["terminal.prompt.contact", "top"]
+  ];
+
+  function readPath(source, path) {
+    var parts = String(path || "").split(".");
+    var cur = source;
+    for (var i = 0; i < parts.length; i++) {
+      if (cur === null || cur === undefined) return undefined;
+      cur = cur[parts[i]];
+    }
+    return cur;
+  }
+
+  function writePath(source, path, value) {
+    var parts = String(path || "").split(".");
+    var cur = source;
+    for (var i = 0; i < parts.length - 1; i++) {
+      var key = parts[i];
+      if (cur[key] === null || cur[key] === undefined) cur[key] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      cur = cur[key];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  function textParts(value) {
+    return String(value || "").split(/\n\n+/).map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+
+  function addEditEntry(list, seen, path, matchValue, kind, labelKey, options) {
+    var text = String(matchValue === null || matchValue === undefined ? "" : matchValue);
+    if (!text) return;
+    var scope = options && options.scope ? options.scope : "";
+    var index = options && options.index !== undefined ? options.index : "";
+    var key = path + "|" + text + "|" + scope + "|" + index;
+    if (seen[key]) return;
+    seen[key] = true;
+    list.push({
+      path: path,
+      matchValue: text,
+      kind: kind || "text",
+      labelKey: labelKey || "inline.edit",
+      allowSubstring: Boolean(options && options.allowSubstring),
+      scope: scope,
+      index: options && options.index,
+      unique: Boolean(options && options.unique),
+      editValue: options && options.editValue,
+      section: options && options.section,
+      noControl: Boolean(options && options.noControl),
+      fallback: options && options.fallback,
+      isLabel: Boolean(options && options.isLabel)
+    });
+  }
+
+  function buildEditEntries(profile) {
+    var suffix = state.lang === "id" ? "Id" : "En";
+    var entries = [];
+    var seen = {};
+    var bio = localized(profile, "bio");
+
+    addEditEntry(entries, seen, "name", profile.name, "text", "field.name", { allowSubstring: true });
+    addEditEntry(entries, seen, "role" + suffix, localized(profile, "role"), "text", "field.role", { allowSubstring: true });
+    addEditEntry(entries, seen, "headline" + suffix, localized(profile, "headline"), "text", "field.headline");
+    addEditEntry(entries, seen, "bio" + suffix, bio, "textarea", "field.bio");
+    textParts(bio).forEach(function (part) {
+      addEditEntry(entries, seen, "bio" + suffix, part, "textarea", "field.bio");
+    });
+    addEditEntry(entries, seen, "location", profile.location, "text", "field.location", { allowSubstring: true });
+    addEditEntry(entries, seen, "email", profile.email, "email", "field.email");
+
+    (profile.links || []).forEach(function (link, i) {
+      if (link.label) addEditEntry(entries, seen, "links." + i + ".label", link.label, "text", "field.label");
+      else addEditEntry(entries, seen, "links." + i + ".url", link.url, "url", "field.url");
+    });
+
+    (profile.skills || []).forEach(function (skill, i) {
+      var same = (profile.skills || []).filter(function (item) { return item.name === skill.name; }).length;
+      addEditEntry(entries, seen, "skills." + i + ".name", skill.name, "text", "field.skill", {
+        scope: "skill", index: i, allowSubstring: true, unique: same === 1
+      });
+    });
+
+    (profile.projects || []).forEach(function (project, i) {
+      var base = "projects." + i;
+      var summary = localized(project, "summary");
+      var detail = localized(project, "detail");
+      addEditEntry(entries, seen, base + ".title", project.title, "text", "field.title", { scope: "project", index: i });
+      addEditEntry(entries, seen, base + ".category", categoryLabel(project.category), "category", "field.category", {
+        scope: "project", index: i, allowSubstring: true, editValue: project.category
+      });
+      addEditEntry(entries, seen, base + ".year", project.year, "text", "field.year", { scope: "project", index: i, allowSubstring: true });
+      addEditEntry(entries, seen, base + ".summary" + suffix, summary, "textarea", "field.summary", { scope: "project", index: i });
+      textParts(summary).forEach(function (part) {
+        addEditEntry(entries, seen, base + ".summary" + suffix, part, "textarea", "field.summary", { scope: "project", index: i });
+      });
+      addEditEntry(entries, seen, base + ".detail" + suffix, detail, "textarea", "field.detail", { scope: "project", index: i });
+      textParts(detail).forEach(function (part) {
+        addEditEntry(entries, seen, base + ".detail" + suffix, part, "textarea", "field.detail", { scope: "project", index: i });
+      });
+      (project.stack || []).forEach(function (item, j) {
+        addEditEntry(entries, seen, base + ".stack." + j, item, "text", "field.tool", { scope: "project", index: i, allowSubstring: true });
+      });
+    });
+
+    (profile.timeline || []).forEach(function (entry, i) {
+      var base = "timeline." + i;
+      var detail = localized(entry, "detail");
+      addEditEntry(entries, seen, base + ".period", entry.period, "text", "field.period", { scope: "timeline", index: i, allowSubstring: true });
+      addEditEntry(entries, seen, base + ".title" + suffix, localized(entry, "title"), "text", "field.title", { scope: "timeline", index: i });
+      addEditEntry(entries, seen, base + ".org", entry.org, "text", "field.org", { scope: "timeline", index: i, allowSubstring: true });
+      addEditEntry(entries, seen, base + ".detail" + suffix, detail, "textarea", "field.detail", { scope: "timeline", index: i });
+      textParts(detail).forEach(function (part) {
+        addEditEntry(entries, seen, base + ".detail" + suffix, part, "textarea", "field.detail", { scope: "timeline", index: i });
+      });
+    });
+
+    STAGE_LABEL_KEYS.forEach(function (pair) {
+      var key = pair[0];
+      var fallback = t(key);
+      var value = profile.labels && Object.prototype.hasOwnProperty.call(profile.labels, key) ? profile.labels[key] : fallback;
+      addEditEntry(entries, seen, "labels." + key, value, "text", "field.label", {
+        section: pair[1], noControl: true, fallback: fallback, isLabel: true, allowSubstring: Boolean(pair[2])
+      });
+    });
+
+    return entries;
+  }
+
+  function findContext(node, values) {
+    var cur = node.parentElement;
+    while (cur) {
+      var found = -1;
+      for (var i = 0; i < values.length; i++) {
+        if (!values[i]) continue;
+        if (cur.textContent.indexOf(values[i]) !== -1) {
+          if (found === -1) found = i;
+          else if (found !== i) { found = -2; break; }
+        }
+      }
+      if (found >= 0) return found;
+      if (found === -2) return null;
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function sectionOf(node) {
+    var cur = node.parentElement;
+    while (cur) {
+      if (cur.id && ["top", "about", "work", "skills", "timeline", "contact"].indexOf(cur.id) !== -1) return cur.id;
+      cur = cur.parentElement;
+    }
+    return "";
+  }
+
+  function contextFor(node, profile) {
+    return {
+      project: findContext(node, (profile.projects || []).map(function (project) { return project.title; })),
+      timeline: findContext(node, (profile.timeline || []).map(function (entry) { return entry.title || entry.org || entry.period; })),
+      skill: findContext(node, (profile.skills || []).map(function (skill) { return skill.name; })),
+      section: sectionOf(node),
+      control: Boolean(node.parentElement && node.parentElement.closest("a, button"))
+    };
+  }
+
+  function entryAllowed(entry, context) {
+    if (entry.isLabel) {
+      if (entry.section && context.section !== entry.section) return false;
+      if (entry.noControl && context.control) return false;
+      return true;
+    }
+    if (context.control) {
+      var path = entry.path || "";
+      var controlContent = path === "email" || path.indexOf("links.") === 0 || (entry.scope === "project" && /\.title$/.test(path));
+      if (!controlContent) return false;
+    }
+    if (entry.scope === "project") return context.project === entry.index;
+    if (entry.scope === "timeline") return context.timeline === entry.index;
+    if (entry.scope === "skill") {
+      if (context.skill !== null) return context.skill === entry.index;
+      if (context.project !== null || context.timeline !== null) return false;
+      return entry.unique;
+    }
+    return true;
+  }
+
+  function scopeBonus(entry, context) {
+    if (entry.scope === "project") {
+      if (entry.path.indexOf(".stack.") !== -1) return context.stack && context.project !== null ? 950 : 0;
+      return context.project !== null ? 900 : 0;
+    }
+    if (entry.scope === "timeline") return context.timeline !== null ? 900 : 0;
+    if (entry.scope === "skill") return context.skill !== null ? 600 : 500;
+    return 0;
+  }
+
+  function chooseMatches(text, entries, context) {
+    var candidates = [];
+    entries.forEach(function (entry) {
+      if (!entryAllowed(entry, context)) return;
+      var value = entry.matchValue;
+      var at = text.indexOf(value);
+      if (at === -1) return;
+      if (text === value) {
+        candidates.push({ start: 0, end: text.length, entry: entry, score: 10000 + value.length + scopeBonus(entry, context) });
+      } else if (entry.allowSubstring) {
+        while (at !== -1) {
+          candidates.push({ start: at, end: at + value.length, entry: entry, score: 100 + value.length + scopeBonus(entry, context) });
+          at = text.indexOf(value, at + 1);
+        }
+      }
+    });
+    candidates.sort(function (a, b) {
+      return (b.score - a.score) || ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start);
+    });
+    var picked = [];
+    candidates.forEach(function (candidate) {
+      var overlaps = picked.some(function (other) {
+        return candidate.start < other.end && candidate.end > other.start;
+      });
+      if (!overlaps) picked.push(candidate);
+    });
+    picked.sort(function (a, b) { return a.start - b.start; });
+    return picked;
+  }
+
+  function replaceTextNode(node, matches) {
+    var raw = node.nodeValue;
+    var text = raw.trim();
+    var offset = raw.indexOf(text);
+    var fragment = document.createDocumentFragment();
+    var cursor = 0;
+    matches.forEach(function (match) {
+      var start = match.start + offset;
+      var end = match.end + offset;
+      if (start > cursor) fragment.appendChild(document.createTextNode(raw.slice(cursor, start)));
+      var span = document.createElement("span");
+      span.className = "edit-target";
+      span.setAttribute("data-edit-path", match.entry.path);
+      span.setAttribute("data-edit-kind", match.entry.kind);
+      span.setAttribute("data-edit-label", t(match.entry.labelKey));
+      span.setAttribute("title", t("inline.edit") + " · " + t(match.entry.labelKey));
+      if (match.entry.editValue !== undefined) span.setAttribute("data-edit-value", String(match.entry.editValue));
+      if (match.entry.fallback !== undefined) span.setAttribute("data-edit-fallback", match.entry.fallback);
+      span.textContent = raw.slice(start, end);
+      fragment.appendChild(span);
+      cursor = end;
+    });
+    if (cursor < raw.length) fragment.appendChild(document.createTextNode(raw.slice(cursor)));
+    node.parentNode.replaceChild(fragment, node);
+  }
+
+  function annotateEditable(root, profile) {
+    if (!root || state.publicView || standalone) return;
+    var entries = buildEditEntries(profile);
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      var parent = node.parentElement;
+      if (!parent || parent.closest("script, style, textarea, input, select, [data-no-edit]")) continue;
+      nodes.push(node);
+    }
+    nodes.forEach(function (textNode) {
+      var text = textNode.nodeValue.trim();
+      var matches = chooseMatches(text, entries, contextFor(textNode, profile));
+      if (matches.length) replaceTextNode(textNode, matches);
+    });
+  }
+
+  function ensureInlineEditor() {
+    if (inlineEditor) return inlineEditor;
+    inlineEditState.label = UI.el("span", { class: "inline-editor-label" });
+    inlineEditState.field = UI.el("div", { class: "inline-editor-field" });
+    inlineEditState.hint = UI.el("p", { class: "inline-editor-hint" });
+    inlineEditState.cancel = UI.el("button", { class: "btn btn-quiet", type: "button" }, [t("inline.cancel")]);
+    inlineEditState.save = UI.el("button", { class: "btn btn-primary", type: "button" }, [t("inline.save")]);
+    inlineEditState.close = UI.el("button", { class: "inline-editor-close", type: "button", "aria-label": t("inline.cancel") }, ["×"]);
+    inlineEditor = UI.el("div", {
+      class: "inline-editor",
+      hidden: true,
+      "data-no-edit": "",
+      role: "dialog",
+      "aria-label": t("inline.edit")
+    }, [
+      UI.el("div", { class: "inline-editor-head" }, [inlineEditState.label, inlineEditState.close]),
+      inlineEditState.field,
+      inlineEditState.hint,
+      UI.el("div", { class: "inline-editor-actions" }, [inlineEditState.cancel, inlineEditState.save])
+    ]);
+    document.body.appendChild(inlineEditor);
+    inlineEditState.close.addEventListener("click", closeInlineEditor);
+    inlineEditState.cancel.addEventListener("click", closeInlineEditor);
+    inlineEditState.save.addEventListener("click", commitInlineEditor);
+    inlineEditor.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeInlineEditor();
+      }
+    });
+    return inlineEditor;
+  }
+
+  function positionInlineEditor(target) {
+    if (!inlineEditor || inlineEditor.hidden) return;
+    var vv = window.visualViewport;
+    var viewportWidth = vv ? vv.width : window.innerWidth;
+    if (viewportWidth <= 640) {
+      var viewportHeight = vv ? vv.height : window.innerHeight;
+      var viewportOffset = vv ? vv.offsetTop : 0;
+      inlineEditor.classList.add("is-sheet");
+      inlineEditor.style.width = Math.max(280, viewportWidth - 24) + "px";
+      inlineEditor.style.right = "auto";
+      inlineEditor.style.maxHeight = Math.max(240, viewportHeight - 24) + "px";
+      inlineEditor.style.overflowY = "auto";
+      inlineEditor.style.bottom = Math.max(12, window.innerHeight - (viewportOffset + viewportHeight) + 12) + "px";
+      return;
+    }
+    inlineEditor.classList.remove("is-sheet");
+    inlineEditor.style.width = "";
+    inlineEditor.style.right = "";
+    inlineEditor.style.maxHeight = "";
+    inlineEditor.style.overflowY = "";
+    inlineEditor.style.bottom = "";
+    var rect = target.getBoundingClientRect();
+    var box = inlineEditor.getBoundingClientRect();
+    var margin = 12;
+    var width = box.width || 340;
+    var height = box.height || 180;
+    var left = Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin);
+    var top = rect.bottom + 8;
+    if (top + height > window.innerHeight - margin) top = rect.top - height - 8;
+    if (top < margin) top = Math.max(margin, (window.innerHeight - height) / 2);
+    inlineEditor.style.left = left + "px";
+    inlineEditor.style.top = top + "px";
+  }
+
+  function openInlineEditor(target) {
+    var path = target.getAttribute("data-edit-path");
+    if (!path) return;
+    if (inlineEditor && !inlineEditor.hidden && inlineEditState.path && inlineEditState.path !== path) {
+      commitInlineEditor();
+      var candidates = document.querySelectorAll("[data-edit-path]");
+      var nextTarget = null;
+      for (var i = 0; i < candidates.length; i++) {
+        if (candidates[i].getAttribute("data-edit-path") === path) { nextTarget = candidates[i]; break; }
+      }
+      if (!nextTarget) return;
+      target = nextTarget;
+    } else if (inlineEditor && !inlineEditor.hidden && inlineEditState.path === path) {
+      if (inlineEditState.input) inlineEditState.input.focus();
+      return;
+    }
+    ensureInlineEditor();
+    var kind = target.getAttribute("data-edit-kind") || "text";
+    var editorLabel = target.getAttribute("data-edit-label") || t("inline.edit");
+    var current = readPath(state.draft, path);
+    if ((current === undefined || current === null) && target.hasAttribute("data-edit-fallback")) {
+      current = target.getAttribute("data-edit-fallback");
+    }
+    if (current === undefined || current === null) return;
+    inlineEditState.path = path;
+    inlineEditState.kind = kind;
+    inlineEditState.origin = target;
+    inlineEditState.label.textContent = editorLabel;
+    inlineEditor.setAttribute("aria-label", t("inline.edit"));
+    inlineEditState.save.textContent = t("inline.save");
+    inlineEditState.cancel.textContent = t("inline.cancel");
+    inlineEditState.close.setAttribute("aria-label", t("inline.cancel"));
+    UI.clear(inlineEditState.field);
+    var input;
+    if (kind === "category") {
+      input = document.createElement("select");
+      Object.keys(CATEGORY_KEYS).forEach(function (key) {
+        var option = document.createElement("option");
+        option.value = key;
+        option.textContent = categoryLabel(key);
+        if (key === String(current)) option.selected = true;
+        input.appendChild(option);
+      });
+      input.addEventListener("change", commitInlineEditor);
+    } else if (kind === "textarea") {
+      input = document.createElement("textarea");
+      input.rows = 5;
+      input.value = String(current);
+    } else {
+      input = document.createElement("input");
+      input.type = kind === "email" ? "email" : kind === "url" ? "url" : "text";
+      input.value = String(current);
+      input.autocomplete = "off";
+    }
+    input.className = "inline-editor-input";
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeInlineEditor();
+      } else if (event.key === "Enter" && (kind !== "textarea" || event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        event.stopPropagation();
+        commitInlineEditor();
+      }
+    });
+    inlineEditState.field.appendChild(input);
+    inlineEditState.input = input;
+    inlineEditState.hint.textContent = kind === "textarea" ? t("inline.hintMultiline") : t("inline.hint");
+    inlineEditor.hidden = false;
+    positionInlineEditor(target);
+    requestAnimationFrame(function () {
+      positionInlineEditor(target);
+      input.focus();
+      if (kind === "textarea") {
+        input.setSelectionRange(0, 0);
+        input.scrollTop = 0;
+      } else if (kind !== "category") {
+        input.select();
+      }
+    });
+  }
+
+  function closeInlineEditor() {
+    if (!inlineEditor) return;
+    inlineEditor.hidden = true;
+    inlineEditor.classList.remove("is-sheet");
+    UI.clear(inlineEditState.field);
+    inlineEditState.path = "";
+    inlineEditState.kind = "text";
+    inlineEditState.origin = null;
+    inlineEditState.input = null;
+  }
+
+  function commitInlineEditor() {
+    if (!inlineEditor || inlineEditor.hidden || !inlineEditState.path) return;
+    var input = inlineEditState.input;
+    if (!input) { closeInlineEditor(); return; }
+    var value = input.value;
+    value = inlineEditState.kind === "textarea" ? value.replace(/^\s+|\s+$/g, "") : value.trim();
+    var current = readPath(state.draft, inlineEditState.path);
+    if (String(current === undefined || current === null ? "" : current) === value) {
+      closeInlineEditor();
+      return;
+    }
+    if (inlineEditState.path.indexOf("labels.") === 0) {
+      var labelKey = inlineEditState.path.slice(7);
+      state.draft.labels = state.draft.labels || {};
+      if (!value || value === t(labelKey)) delete state.draft.labels[labelKey];
+      else state.draft.labels[labelKey] = value;
+    } else {
+      writePath(state.draft, inlineEditState.path, value);
+    }
+    var origin = inlineEditState.origin;
+    closeInlineEditor();
+    refresh();
+    if (origin && origin.closest && origin.closest("#project-modal")) closeProject();
+  }
+
+  function markBoundEditors() {
+    if (state.publicView || standalone) {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-edit-path]"), function (node) {
+        node.removeAttribute("data-edit-path");
+        node.removeAttribute("data-edit-kind");
+        node.removeAttribute("data-edit-label");
+        node.removeAttribute("data-edit-fallback");
+        node.removeAttribute("data-edit-value");
+      });
+      return;
+    }
+    var suffix = state.lang === "id" ? "Id" : "En";
+    [
+      ["name", "name", "field.name"],
+      ["role", "role" + suffix, "field.role"],
+      ["email", "email", "field.email"]
+    ].forEach(function (pair) {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-bind='" + pair[0] + "']"), function (node) {
+        node.setAttribute("data-edit-path", pair[1]);
+        node.setAttribute("data-edit-kind", pair[0] === "email" ? "email" : "text");
+        node.setAttribute("data-edit-label", t(pair[2]));
+        node.setAttribute("title", t("inline.edit") + " · " + t(pair[2]));
+      });
+    });
+  }
+
+  function bindInlineEditing() {
+    document.addEventListener("pointerdown", function (event) {
+      if (!inlineEditor || inlineEditor.hidden) return;
+      if (inlineEditor.contains(event.target)) return;
+      if (event.target && event.target.closest && event.target.closest("[data-edit-path]")) return;
+      commitInlineEditor();
+    }, true);
+    document.addEventListener("click", function (event) {
+      if (state.publicView || standalone) return;
+      var target = event.target && event.target.closest ? event.target.closest("[data-edit-path]") : null;
+      if (!target) return;
+      if (target.closest("#customizer, .inline-editor")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openInlineEditor(target);
+    }, true);
+    window.addEventListener("resize", function () {
+      if (inlineEditor && !inlineEditor.hidden && inlineEditState.origin) positionInlineEditor(inlineEditState.origin);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", function () {
+        if (inlineEditor && !inlineEditor.hidden && inlineEditState.origin) positionInlineEditor(inlineEditState.origin);
+      });
+    }
+    window.addEventListener("scroll", function (event) {
+      if (event.target !== document && event.target !== window) return;
+      if (inlineEditor && !inlineEditor.hidden && inlineEditState.origin) positionInlineEditor(inlineEditState.origin);
+    }, true);
+  }
+
   /* ------------------------------------------------------------- render -- */
 
   function render(profile, options) {
@@ -1010,6 +1582,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-bind='name']"), function (node) { node.textContent = profile.name; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-bind='role']"), function (node) { node.textContent = role; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-bind='email']"), function (node) { node.textContent = profile.email; });
+    markBoundEditors();
 
     var brandMark = document.querySelector("[data-brand-mark]");
     if (brandMark) {
@@ -1034,9 +1607,8 @@
 
     var stage = document.querySelector("#stage");
     var ctx = {
-      t: t,
+      t: labelText,
       localized: localized,
-      statusLabel: statusLabel,
       categoryLabel: categoryLabel,
       el: UI.el,
       safeHref: UI.safeHref,
@@ -1044,10 +1616,21 @@
       openLightbox: openLightbox
     };
     var next = Templates.render(profile.template, profile, ctx);
+    annotateEditable(next, profile);
 
     var swap = function () {
       UI.clear(stage);
       stage.appendChild(next);
+      if (inlineEditor && !inlineEditor.hidden && inlineEditState.path) {
+        var fresh = next.querySelectorAll("[data-edit-path]");
+        for (var i = 0; i < fresh.length; i++) {
+          if (fresh[i].getAttribute("data-edit-path") === inlineEditState.path) {
+            inlineEditState.origin = fresh[i];
+            positionInlineEditor(fresh[i]);
+            break;
+          }
+        }
+      }
       updateNav(profile);
       markReveals();
       observeReveals();
@@ -1080,6 +1663,7 @@
       var exists = document.querySelector("#" + key);
       var visible = !profile.sections || profile.sections[key] !== false;
       link.hidden = !visible || !exists;
+      link.textContent = labelText("nav." + key);
     });
     var menu = document.querySelector("[data-nav]");
     if (menu) menu.setAttribute("data-has-links", String(Array.prototype.some.call(menu.children, function (child) { return !child.hidden; })));
@@ -1289,14 +1873,14 @@
     if (linksNode) {
       UI.clear(linksNode);
       if (UI.safeHref(project.live)) {
-        linksNode.appendChild(UI.el("a", { class: "btn btn-primary", href: UI.safeHref(project.live), target: "_blank", rel: "noopener noreferrer" }, [t("work.live")]));
+        linksNode.appendChild(UI.el("a", { class: "btn btn-primary", href: UI.safeHref(project.live), target: "_blank", rel: "noopener noreferrer" }, [labelText("work.live")]));
       }
       if (UI.safeHref(project.repo)) {
-        linksNode.appendChild(UI.el("a", { class: "btn btn-quiet", href: UI.safeHref(project.repo), target: "_blank", rel: "noopener noreferrer" }, [t("work.repo")]));
+        linksNode.appendChild(UI.el("a", { class: "btn btn-quiet", href: UI.safeHref(project.repo), target: "_blank", rel: "noopener noreferrer" }, [labelText("work.repo")]));
       }
     }
     var images = (project.images || []).map(UI.safeImage).filter(Boolean);
-    if (countNode) countNode.textContent = images.length ? images.length + " " + t("work.photos") : "";
+    if (countNode) countNode.textContent = images.length ? images.length + " " + labelText("work.photos") : "";
     if (gallery) {
       UI.clear(gallery);
       if (images.length) {
@@ -1313,6 +1897,10 @@
         ]));
       }
     }
+    Array.prototype.forEach.call(modal.querySelectorAll("[data-i18n]"), function (node) {
+      node.textContent = labelText(node.getAttribute("data-i18n"));
+    });
+    annotateEditable(modal, state.profile);
     modal.hidden = false;
     document.body.classList.add("is-locked");
     var panel = modal.querySelector(".modal-panel");
@@ -1717,6 +2305,8 @@
     window.addEventListener("beforeunload", function () {
       saveDraft();
     });
+
+    bindInlineEditing();
   }
 
   function showLoading() {

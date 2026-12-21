@@ -54,22 +54,28 @@
     return wrap;
   }
 
-  function selectField(options) {
+  function labelField(key, maxlength, label) {
     var wrap = el("div", { class: "field" });
-    var id = "f-" + options.key;
-    wrap.appendChild(el("label", { for: id }, [t(options.label)]));
-    var select = el("select", { id: id });
-    options.choices.forEach(function (choice) {
-      var option = el("option", { value: choice[0] }, [t(choice[1])]);
-      if (String(state.api.draft()[options.key]) === choice[0]) option.selected = true;
-      select.appendChild(option);
+    var id = "lbl-" + key.replace(/[^a-z0-9]+/gi, "-");
+    wrap.appendChild(el("label", { for: id }, [label || t(key)]));
+    var labels = state.api.draft().labels || {};
+    var input = el("input", {
+      id: id,
+      type: "text",
+      maxlength: maxlength || 140,
+      autocomplete: "off",
+      placeholder: t(key)
     });
-    select.addEventListener("change", function () {
-      state.api.draft()[options.key] = select.value;
+    input.value = labels[key] || "";
+    input.addEventListener("input", function () {
+      var draft = state.api.draft();
+      draft.labels = draft.labels || {};
+      var value = input.value.trim();
+      if (!value || value === t(key)) delete draft.labels[key];
+      else draft.labels[key] = value;
       state.api.refresh();
     });
-    wrap.appendChild(select);
-    wrap.appendChild(fieldError(options.key));
+    wrap.appendChild(input);
     return wrap;
   }
 
@@ -461,11 +467,6 @@
       textField({ key: "bio", label: "field.bio", type: "textarea", maxlength: 900, lang: lang })
     ]));
 
-    body.appendChild(fieldset("editor.availability", [
-      selectField({ key: "availability", label: "field.status", choices: [["open", "status.open"], ["limited", "status.limited"], ["closed", "status.closed"]] }),
-      textField({ key: "availability_note", label: "field.statusNote", maxlength: 48 })
-    ]));
-
     body.appendChild(fieldset("editor.images", [
       uploader({
         label: "editor.avatar",
@@ -539,6 +540,52 @@
         });
       }
     }));
+
+    body.appendChild(fieldset("editor.labels", [
+      el("p", { class: "panel-note" }, [t("editor.labelsHint")]),
+      labelField("hero.viewWork"),
+      labelField("hero.copy"),
+      labelField("about.kicker"),
+      labelField("about.title"),
+      labelField("about.role"),
+      labelField("about.based"),
+      labelField("about.email"),
+      labelField("about.links"),
+      labelField("about.atGlance"),
+      labelField("work.kicker"),
+      labelField("work.title"),
+      labelField("work.sub"),
+      labelField("work.open"),
+      labelField("work.live"),
+      labelField("work.repo"),
+      labelField("work.photos", 24),
+      labelField("skills.kicker"),
+      labelField("skills.title"),
+      labelField("skills.timeline"),
+      labelField("timeline.kicker"),
+      labelField("timeline.title"),
+      labelField("contact.kicker"),
+      labelField("contact.title"),
+      labelField("contact.body"),
+      labelField("gallery.kicker"),
+      labelField("editorial.issue"),
+      labelField("swiss.name"),
+      labelField("swiss.stack"),
+      labelField("showcase.hint"),
+      labelField("terminal.title"),
+      labelField("terminal.path"),
+      labelField("terminal.prompt.whoami"),
+      labelField("terminal.prompt.about"),
+      labelField("terminal.prompt.work"),
+      labelField("terminal.prompt.skills"),
+      labelField("terminal.prompt.history"),
+      labelField("terminal.prompt.contact"),
+      labelField("nav.about", 24, t("editor.navLabel") + " · " + t("nav.about")),
+      labelField("nav.work", 24, t("editor.navLabel") + " · " + t("nav.work")),
+      labelField("nav.skills", 24, t("editor.navLabel") + " · " + t("nav.skills")),
+      labelField("nav.timeline", 24, t("editor.navLabel") + " · " + t("nav.timeline")),
+      labelField("nav.contact", 24, t("editor.navLabel") + " · " + t("nav.contact"))
+    ]));
 
     var reset = el("button", { class: "link-btn", type: "button" }, [t("editor.reset")]);
     var armed = false;

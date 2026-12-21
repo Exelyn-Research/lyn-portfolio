@@ -37,12 +37,13 @@ Every template supports dark and light mode, English and Bahasa Indonesia, and t
 
 ## What you can edit
 
-- **Identity**: name, monogram, email, location, portrait, availability, social links.
+- **Identity**: name, monogram, email, location, portrait, social links.
 - **Copy**: role, headline, and bio in English and Indonesian; choose which language visitors see.
 - **Images**: portrait, hero cover, and up to eight photos per project. Upload by click or drag-and-drop; paste an HTTPS image URL if you prefer.
 - **Projects**: title, category, year, summary, detail, tools, cover, and a multi-image gallery. Drag thumbnails to reorder.
 - **Skills and timeline**: level 1–5, periods, organizations, details.
 - **Sections**: show or hide About, Work, Skills, History, and Contact per profile.
+- **Editing**: click any heading, paragraph, project title, category, year, or bio on the page to edit it in place. Page labels, buttons, navigation, and small UI text live under **Customize → Content → Page labels**.
 
 ### Photo optimization
 

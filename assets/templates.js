@@ -175,13 +175,6 @@
     ]);
   }
 
-  function statusPill(ctx, profile) {
-    return el("p", { class: "status-pill", "data-status": profile.availability }, [
-      el("span", null, [ctx.statusLabel(profile)]),
-      profile.availabilityNote ? el("span", { class: "status-note" }, [profile.availabilityNote]) : null
-    ]);
-  }
-
   function emailButton(ctx, profile, className) {
     if (!profile.email) return null;
     return el("button", {
@@ -220,7 +213,6 @@
     }
     fact("about.role", ctx.localized(profile, "role"));
     fact("about.based", profile.location);
-    fact("about.status", ctx.statusLabel(profile));
     fact("about.email", profile.email, profile.email ? "mailto:" + profile.email : null);
     return dl;
   }
@@ -332,7 +324,6 @@
 
     children.push(el("section", { class: "g-hero", id: "top" }, [
       el("div", { class: "g-hero-copy" }, [
-        statusPill(ctx, profile),
         el("h1", { class: "g-title" }, [ctx.localized(profile, "headline") || ctx.localized(profile, "role")]),
         el("p", { class: "g-bio" }, [ctx.localized(profile, "bio")]),
         el("div", { class: "g-actions" }, [
@@ -349,10 +340,6 @@
           el("span", { class: "g-frame-name" }, [profile.name]),
           el("span", { class: "g-frame-place" }, [profile.location || ctx.localized(profile, "role")])
         ])
-      ]),
-      el("div", { class: "g-chip glassy" }, [
-        el("span", { class: "g-chip-label" }, [ctx.t("hero.now")]),
-        el("span", null, [profile.availabilityNote || ctx.statusLabel(profile)])
       ])
     ]));
 
@@ -363,9 +350,7 @@
           el("article", { class: "glassy g-card" }, bioParagraphs(ctx, profile).concat([facts(ctx, profile)])),
           el("aside", { class: "glassy g-card g-side" }, [
             el("h3", null, [ctx.t("about.links")]),
-            linksList(ctx, profile, "g-side-links"),
-            el("h3", null, [ctx.t("about.status")]),
-            el("p", { class: "g-side-note" }, [ctx.statusLabel(profile) + (profile.availabilityNote ? " · " + profile.availabilityNote : "")])
+            linksList(ctx, profile, "g-side-links")
           ])
         ])
       ]));
@@ -414,7 +399,6 @@
     var tiles = [];
 
     tiles.push(el("article", { class: "bento-tile b-intro" }, [
-      statusPill(ctx, profile),
       el("h1", null, [ctx.localized(profile, "headline") || profile.name]),
       el("p", { class: "b-lead" }, [ctx.localized(profile, "bio")])
     ]));
@@ -426,8 +410,7 @@
     tiles.push(el("article", { class: "bento-tile b-meta" }, [
       el("p", { class: "b-kicker" }, [ctx.localized(profile, "role")]),
       el("h2", null, [profile.name]),
-      el("p", { class: "b-place" }, [profile.location || "—"]),
-      el("p", { class: "b-avail" }, [ctx.statusLabel(profile) + (profile.availabilityNote ? " · " + profile.availabilityNote : "")])
+      el("p", { class: "b-place" }, [profile.location || "—"])
     ]));
 
     tiles.push(el("article", { class: "bento-tile b-stat" }, [
@@ -506,7 +489,6 @@
       el("p", { class: "gal-line" }, [ctx.localized(profile, "headline")]),
       el("div", { class: "gal-meta" }, [
         el("span", null, [profile.location || "—"]),
-        el("span", null, [ctx.statusLabel(profile)]),
         profile.email ? el("a", { href: "mailto:" + profile.email }, [profile.email]) : null
       ])
     ]));
@@ -597,8 +579,6 @@
       el("h1", { class: "ed-name" }, [profile.name]),
       el("p", { class: "ed-role" }, [ctx.localized(profile, "role")]),
       el("div", { class: "ed-meta-row" }, [
-        el("span", null, [ctx.statusLabel(profile)]),
-        profile.availabilityNote ? el("span", null, [profile.availabilityNote]) : null,
         profile.email ? el("a", { href: "mailto:" + profile.email }, [profile.email]) : null
       ]),
       el("div", { class: "ed-rule" })
@@ -698,7 +678,6 @@
       el("h1", null, [profile.name]),
       el("p", { class: "sp-role" }, [ctx.localized(profile, "role")]),
       el("p", { class: "sp-line" }, [ctx.localized(profile, "headline")]),
-      statusPill(ctx, profile),
       nav,
       el("div", { class: "sp-contact" }, [
         profile.email ? el("a", { class: "sp-mail", href: "mailto:" + profile.email }, [profile.email]) : null,
@@ -795,10 +774,6 @@
       el("div", { class: "sw-cell" }, [
         el("span", { class: "sw-label-sm" }, [ctx.t("about.based")]),
         el("p", null, [profile.location || "—"])
-      ]),
-      el("div", { class: "sw-cell" }, [
-        el("span", { class: "sw-label-sm" }, [ctx.t("about.status")]),
-        el("p", null, [ctx.statusLabel(profile) + (profile.availabilityNote ? " · " + profile.availabilityNote : "")])
       ])
     ]));
 
@@ -879,10 +854,7 @@
       el("p", { class: "mo-kicker" }, [ctx.localized(profile, "role")]),
       el("h1", { class: "mo-name" }, [profile.name]),
       el("p", { class: "mo-headline" }, [ctx.localized(profile, "headline")]),
-      el("p", { class: "mo-meta" }, [
-        (profile.location || "—") + " · " + ctx.statusLabel(profile) +
-        (profile.availabilityNote ? " · " + profile.availabilityNote : "")
-      ])
+      el("p", { class: "mo-meta" }, [profile.location || "—"])
     ]));
 
     if (on(profile, "about")) {
@@ -945,9 +917,7 @@
         el("p", { class: "sh-line" }, [ctx.localized(profile, "headline")])
       ]),
       el("div", { class: "sh-status" }, [
-        el("span", null, [ctx.statusLabel(profile)]),
-        el("span", null, [profile.location || "—"]),
-        profile.availabilityNote ? el("span", null, [profile.availabilityNote]) : null
+        el("span", null, [profile.location || "—"])
       ])
     ]));
 
@@ -1022,8 +992,7 @@
       el("p", { class: "rs-role" }, [ctx.localized(profile, "role")]),
       el("div", { class: "rs-contact" }, [
         profile.email ? el("a", { href: "mailto:" + profile.email }, [profile.email]) : null,
-        profile.location ? el("span", null, [profile.location]) : null,
-        el("span", null, [ctx.statusLabel(profile) + (profile.availabilityNote ? " · " + profile.availabilityNote : "")])
+        profile.location ? el("span", null, [profile.location]) : null
       ]),
       linksList(ctx, profile, "rs-links")
     ]);
@@ -1104,33 +1073,28 @@
 
   function renderTerminal(ctx, profile) {
     var body = el("div", { class: "term-body" });
-    function prompt(command) {
+    function prompt(key) {
       return el("p", { class: "term-line" }, [
         el("span", { class: "term-prompt" }, ["$"]),
-        el("span", { class: "term-cmd" }, [" " + command])
+        el("span", { class: "term-cmd" }, [" " + ctx.t(key)])
       ]);
     }
 
-    body.appendChild(prompt("whoami"));
+    body.appendChild(prompt("terminal.prompt.whoami"));
     body.appendChild(el("p", { class: "term-out term-identity" }, [
       el("span", { class: "term-key" }, [profile.name]),
       el("span", { class: "term-dim" }, [" · " + (ctx.localized(profile, "role") || "—")]),
       el("span", { class: "term-dim" }, [" · " + (profile.location || "—")])
     ]));
-    body.appendChild(el("p", { class: "term-out term-status" }, [
-      el("span", { class: "term-ok" }, ["[ " + ctx.statusLabel(profile) + " ]"]),
-      profile.availabilityNote ? el("span", { class: "term-dim" }, [" · " + profile.availabilityNote]) : null
-    ]));
-
     if (on(profile, "about")) {
-      body.appendChild(prompt("cat about.txt"));
+      body.appendChild(prompt("terminal.prompt.about"));
       var about = el("div", { class: "term-out term-about", id: "about" }, bioParagraphs(ctx, profile));
       about.appendChild(el("p", { class: "term-headline" }, [ctx.localized(profile, "headline")]));
       body.appendChild(about);
     }
 
     if (on(profile, "work")) {
-      body.appendChild(prompt("ls work/"));
+      body.appendChild(prompt("terminal.prompt.work"));
       var list = el("ul", { class: "term-list", id: "work" });
       (profile.projects || []).forEach(function (project) {
         list.appendChild(el("li", null, [
@@ -1144,7 +1108,7 @@
     }
 
     if (on(profile, "skills")) {
-      body.appendChild(prompt("skills --list"));
+      body.appendChild(prompt("terminal.prompt.skills"));
       var skills = el("ul", { class: "term-skills", id: "skills" });
       (profile.skills || []).forEach(function (skill) {
         var level = Math.max(1, Math.min(5, Number(skill.level) || 3));
@@ -1157,7 +1121,7 @@
     }
 
     if (on(profile, "timeline")) {
-      body.appendChild(prompt("history"));
+      body.appendChild(prompt("terminal.prompt.history"));
       var history = el("ul", { class: "term-history", id: "timeline" });
       (profile.timeline || []).forEach(function (entry) {
         history.appendChild(el("li", null, [
@@ -1170,7 +1134,7 @@
     }
 
     if (on(profile, "contact")) {
-      body.appendChild(prompt("contact --all"));
+      body.appendChild(prompt("terminal.prompt.contact"));
       var contact = el("div", { class: "term-contact", id: "contact" });
       if (profile.email) contact.appendChild(el("a", { class: "term-mail", href: "mailto:" + profile.email }, [profile.email]));
       contact.appendChild(linksList(ctx, profile, "term-links"));
@@ -1185,7 +1149,7 @@
     return pageWrap("terminal", [
       el("div", { class: "term-window", id: "top" }, [
         el("div", { class: "term-bar" }, [
-          el("span", { class: "term-path" }, ["~/portfolio"]),
+          el("span", { class: "term-path" }, [ctx.t("terminal.path")]),
           el("span", { class: "term-title" }, [profile.name + " — " + ctx.t("terminal.title")])
         ]),
         body
