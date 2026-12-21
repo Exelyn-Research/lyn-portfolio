@@ -2,7 +2,7 @@
 
 A portfolio page you fill in from the browser and share with a link. No accounts, no database, no server. The page is static files, and the part that checks your data is a WebAssembly module compiled from [Lyn](https://github.com/Exelyn-Research/lyn-lang).
 
-Live: <https://exelyn-research.github.io/lyn-portfolio/>
+Live: <https://exelyn404.github.io/lyn-portfolio/>
 
 ## What it does
 
