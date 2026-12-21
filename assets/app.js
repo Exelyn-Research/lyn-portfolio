@@ -490,109 +490,107 @@
     return {
       template: "glass",
       name: "Ayla Nurhaliza",
-      roleEn: "Designer and writer",
-      roleId: "Desainer dan penulis",
-      availability: "open",
-      availabilityNote: "",
+      roleEn: "Independent maker",
+      roleId: "Pembuat independen",
       email: "hello@example.com",
       location: "Yogyakarta, Indonesia",
       monogram: "",
       avatar: "",
       hero: "",
-      headlineEn: "I make quiet things people keep coming back to.",
-      headlineId: "Saya membuat karya tenang yang orang ingin kembali lagi.",
+      headlineEn: "I turn small ideas into things people can use.",
+      headlineId: "Saya mengubah ide kecil menjadi hal yang bisa dipakai.",
       bioEn:
-        "I work across print, photography, and the web. Most of my days go to small decisions — a margin, a caption, the order of two paragraphs — that decide whether something feels considered. I studied visual communication, taught a typography workshop for four years, and keep a notebook for every project.",
+        "I work across a few disciplines: research, writing, visual design, and simple code. Most of my days go to small decisions — a sentence, a layout, a prototype, the order of two steps — that decide whether something feels clear. I like work that is useful, made with care, and easy to hand over.",
       bioId:
-        "Saya bekerja di antara cetak, fotografi, dan web. Sebagian besar hari saya habis untuk keputusan kecil — margin, keterangan gambar, urutan dua paragraf — yang menentukan apakah sesuatu terasa dipikirkan. Saya belajar komunikasi visual, mengajar lokakarya tipografi selama empat tahun, dan menyimpan buku catatan untuk setiap proyek.",
+        "Saya bekerja di beberapa bidang: riset, tulisan, desain visual, dan kode sederhana. Sebagian besar hari saya habis untuk keputusan kecil — satu kalimat, tata letak, prototipe, urutan dua langkah — yang menentukan apakah sesuatu terasa jelas. Saya suka karya yang berguna, dibuat dengan hati-hati, dan mudah diserahkan.",
       sections: { about: true, work: true, skills: true, timeline: true, contact: true },
       links: [
         { label: "Instagram", url: "https://example.com/instagram" },
-        { label: "Are.na", url: "https://example.com/are-na" },
+        { label: "LinkedIn", url: "https://example.com/linkedin" },
         { label: "Notes", url: "https://example.com/notes" }
       ],
       skills: [
-        { name: "Art direction", level: 5 },
-        { name: "Editorial design", level: 5 },
-        { name: "Typography", level: 5 },
+        { name: "Research", level: 5 },
+        { name: "Writing", level: 5 },
+        { name: "Visual design", level: 5 },
+        { name: "Prototyping", level: 4 },
+        { name: "Web basics", level: 4 },
         { name: "Photography", level: 4 },
-        { name: "Writing", level: 4 },
-        { name: "Print production", level: 4 },
-        { name: "Figma", level: 4 },
-        { name: "HTML and CSS", level: 3 }
+        { name: "Editing", level: 4 },
+        { name: "Project planning", level: 3 }
       ],
       projects: [
         {
-          title: "Kedai Kopi Ledger",
+          title: "Common Ground",
           category: "design",
           year: "2025",
-          summaryEn: "A new identity for a coffee roaster that sells to neighbours, not to tourists.",
-          summaryId: "Identitas baru untuk pemanggang kopi yang menjual ke tetangga, bukan ke turis.",
+          summaryEn: "A shared identity for a neighbourhood workspace.",
+          summaryId: "Identitas bersama untuk ruang kerja lingkungan.",
           detailEn:
-            "The old shop used the same brown palette as every other roaster on the street. We kept the brown paper, dropped the faux-Victorian script, and built the identity around the owner's handwriting and one rubber stamp. Menus are printed in-house on a risograph; the sign is painted by the person who paints the shutters.\n\nThe part I like most is the receipt. It lists the farm, the roast date, and one sentence from the barista. People keep them.",
+            "The workspace had a name, a lease, and a spreadsheet of members, but nothing that helped people recognise each other. We started with the noticeboard by the door: what people pinned there, what they needed to find, and what they ignored.\n\nThe result is a simple wordmark, a set of signs, and a one-page guide the team can update without calling a designer. The best compliment so far is that nobody asks what the logo means.",
           detailId:
-            "Kedai lama memakai palet cokelat yang sama dengan semua pemanggang di jalan itu. Kami mempertahankan kertas cokelat, membuang huruf latin palsu, dan membangun identitas dari tulisan tangan pemilik serta satu stempel karet. Menu dicetak sendiri dengan risograf; papan namanya dicat oleh orang yang sama yang mengecat pintu rolling.\n\nBagian favorit saya adalah struk. Di situ tertulis kebun, tanggal sangrai, dan satu kalimat dari barista. Orang menyimpannya.",
-          stack: ["Identity", "Risograph", "Signage"],
+            "Ruang kerja itu punya nama, kontrak, dan daftar anggota, tetapi belum ada yang membantu orang saling mengenali. Kami mulai dari papan pengumuman di dekat pintu: apa yang orang tempel di sana, apa yang perlu mereka temukan, dan apa yang mereka abaikan.\n\nHasilnya adalah wordmark sederhana, satu set tanda, dan panduan satu halaman yang bisa diperbarui tim tanpa memanggil desainer. Pujian terbaik sejauh ini: tidak ada yang bertanya apa arti logonya.",
+          stack: ["Research", "Identity", "Signage"],
           images: [],
           live: "",
           repo: ""
         },
         {
-          title: "Salt Flats",
-          category: "photo",
-          year: "2024",
-          summaryEn: "A photo essay about a town that survives on salt and wind.",
-          summaryId: "Esai foto tentang kota yang bertahan dari garam dan angin.",
-          detailEn:
-            "I drove 1,600 km along the north coast with a 35 mm camera and a notebook. Forty-two frames made the edit. The zine is 24 pages, printed on uncoated stock, with the captions set in one size and no captions for the portraits.\n\nThe last spread is a list of every person who let me stand in their yard. It felt wrong to leave it out.",
-          detailId:
-            "Saya menyetir 1.600 km di pesisir utara dengan kamera 35 mm dan buku catatan. Empat puluh dua bingkai masuk ke editan. Zine-nya 24 halaman, dicetak di kertas tanpa lapisan, keterangan gambar satu ukuran, dan tanpa keterangan untuk potret.\n\nHalaman terakhir berisi daftar semua orang yang mengizinkan saya berdiri di halaman rumah mereka. Rasanya salah kalau dihilangkan.",
-          stack: ["35mm", "Editing", "Risograph"],
-          images: [],
-          live: "",
-          repo: ""
-        },
-        {
-          title: "The Slow Column",
+          title: "Field Notes",
           category: "writing",
           year: "2024",
-          summaryEn: "A monthly essay about making things without rushing them.",
-          summaryId: "Esai bulanan tentang membuat sesuatu tanpa terburu-buru.",
+          summaryEn: "A small publication about how people make things.",
+          summaryId: "Publikasi kecil tentang bagaimana orang membuat sesuatu.",
           detailEn:
-            "Eleven essays so far, each about one decision that took longer than it should have. Six thousand people read it by email. There are no photographs, only a drawing by a different friend in each issue.\n\nThe rule is simple: if a piece needs a chart to make sense, it is not finished.",
+            "Each issue follows one person through a single decision: a chair that needed to be comfortable, a garden that needed less water, a class that needed fewer slides. The interviews are long, the edits are short.\n\nIt is printed in batches of two hundred and mailed in plain envelopes. The digital version is the same text, set to fit a phone, with no tracking and no pop-ups.",
           detailId:
-            "Sebelas esai sejauh ini, masing-masing tentang satu keputusan yang memakan waktu lebih lama dari seharusnya. Enam ribu orang membacanya lewat email. Tidak ada foto, hanya satu gambar dari teman yang berbeda di tiap edisi.\n\nAturannya sederhana: kalau sebuah tulisan butuh grafik agar masuk akal, berarti belum selesai.",
-          stack: ["Essays", "Editing", "Email"],
+            "Tiap edisi mengikuti satu orang melalui satu keputusan: kursi yang harus nyaman, taman yang butuh lebih sedikit air, kelas yang butuh lebih sedikit slide. Wawancaranya panjang, editannya pendek.\n\nDicetak dua ratus eksemplar dan dikirim dalam amplop polos. Versi digitalnya teks yang sama, ditata untuk ponsel, tanpa pelacakan dan tanpa pop-up.",
+          stack: ["Writing", "Editing", "Print"],
           images: [],
           live: "",
           repo: ""
         },
         {
-          title: "Paper Route",
+          title: "Signal Kit",
           category: "product",
           year: "2023",
-          summaryEn: "A small tool for checking a print proof before it goes to the printer.",
-          summaryId: "Alat kecil untuk memeriksa bukti cetak sebelum masuk ke percetakan.",
+          summaryEn: "A lightweight toolkit for teams that need a clear starting point.",
+          summaryId: "Perangkat ringan untuk tim yang butuh titik mulai yang jelas.",
           detailEn:
-            "Designers send a PDF and get back a page with ink coverage, small-type warnings, and a crop-mark check. It runs in one HTML file with no login. Nine hundred people used it last year, mostly at 2 a.m.\n\nI built it with a friend who prints books. He wrote the checks; I wrote the screen.",
+            "Most small teams do not need another dashboard. They need a shared place to write down what they are doing, who it is for, and what happens next. Signal Kit is a set of plain HTML pages and a short guide.\n\nIt runs from a folder, works offline, and can be handed over without a training session. The first version was built for a community radio station; the current one is used by a few studios and a student group.",
           detailId:
-            "Desainer mengirim PDF lalu mendapat halaman berisi cakupan tinta, peringatan huruf kecil, dan pemeriksaan tanda potong. Berjalan di satu berkas HTML tanpa login. Sembilan ratus orang memakainya tahun lalu, kebanyakan pukul dua pagi.\n\nSaya membuatnya bersama seorang teman yang mencetak buku. Dia menulis pemeriksaannya; saya menulis layarnya.",
-          stack: ["HTML", "Canvas", "Print"],
+            "Kebanyakan tim kecil tidak butuh dasbor lain. Mereka butuh tempat bersama untuk menuliskan apa yang sedang dikerjakan, untuk siapa, dan apa berikutnya. Signal Kit adalah satu set halaman HTML sederhana dan panduan singkat.\n\nBerjalan dari folder, bisa dipakai offline, dan bisa diserahkan tanpa sesi pelatihan. Versi pertama dibuat untuk radio komunitas; versi sekarang dipakai beberapa studio dan satu kelompok mahasiswa.",
+          stack: ["HTML", "CSS", "Docs"],
           images: [],
           live: "",
           repo: ""
         },
         {
-          title: "Typographic Walking Tour",
+          title: "Open Studio",
+          category: "photo",
+          year: "2023",
+          summaryEn: "A photo series about the rooms where people work.",
+          summaryId: "Seri foto tentang ruang tempat orang bekerja.",
+          detailEn:
+            "I asked a carpenter, a baker, a teacher, and a programmer to let me photograph their workspaces before anyone tidied up. The series is about the things people keep within reach: a mug, a notebook, a worn handle, a cable that has been repaired twice.\n\nTwelve photographs, printed at the same size, with captions written by the people in them. It was shown once in a borrowed room and then packed into a box.",
+          detailId:
+            "Saya meminta seorang tukang kayu, pembuat roti, guru, dan programmer untuk memotret ruang kerja mereka sebelum dibereskan. Seri ini tentang benda yang disimpan dalam jangkauan: cangkir, buku catatan, gagang yang aus, kabel yang sudah dua kali diperbaiki.\n\nDua belas foto, dicetak dengan ukuran sama, dengan keterangan yang ditulis oleh orang di dalamnya. Pernah dipamerkan sekali di ruangan pinjaman, lalu dimasukkan ke kotak.",
+          stack: ["35mm", "Editing", "Print"],
+          images: [],
+          live: "",
+          repo: ""
+        },
+        {
+          title: "Wayfinding Notes",
           category: "code",
           year: "2022",
-          summaryEn: "A map of thirty-eight shop signs in Yogyakarta, with the owners telling their own stories.",
-          summaryId: "Peta tiga puluh delapan papan nama toko di Yogyakarta, dengan pemiliknya bercerita sendiri.",
+          summaryEn: "A map of small landmarks, with stories from the people who use them.",
+          summaryId: "Peta penanda kecil, dengan cerita dari orang yang memakainya.",
           detailEn:
-            "Each stop has a photo, a short note on the lettering, and a forty-second recording. The whole thing is one page with a plain map library and no build step.\n\nI wanted it to work on a cheap phone while walking. It does, if you keep the screen out of the sun.",
+            "The map started as a list of places I used to find my way: a blue door, a tree that leans over a wall, a shop that opens at four. Each entry has a photo, a short note, and a forty-second recording.\n\nIt is one page with a plain map library and no build step. I wanted it to work on a cheap phone while walking. It does, if you keep the screen out of the sun.",
           detailId:
-            "Tiap titik punya foto, catatan singkat tentang hurufnya, dan rekaman empat puluh detik. Semuanya satu halaman dengan pustaka peta biasa dan tanpa langkah build.\n\nSaya ingin ini jalan di ponsel murah sambil berjalan. Berhasil, asal layarnya tidak terkena matahari.",
-          stack: ["JavaScript", "Leaflet", "Audio"],
+            "Peta ini dimulai dari daftar tempat yang saya pakai untuk mencari jalan: pintu biru, pohon yang miring di atas tembok, toko yang buka pukul empat. Tiap entri punya foto, catatan singkat, dan rekaman empat puluh detik.\n\nSemuanya satu halaman dengan pustaka peta biasa dan tanpa langkah build. Saya ingin ini jalan di ponsel murah sambil berjalan. Berhasil, asal layarnya tidak terkena matahari.",
+          stack: ["JavaScript", "Maps", "Audio"],
           images: [],
           live: "",
           repo: ""
@@ -601,32 +599,32 @@
       timeline: [
         {
           period: "2022 — now",
-          titleEn: "Independent studio",
-          titleId: "Studio mandiri",
+          titleEn: "Independent practice",
+          titleId: "Praktik mandiri",
           org: "Ayla Nurhaliza Studio",
-          detailEn: "Design and writing for small teams: identities, books, and the occasional website. Two projects at a time.",
-          detailId: "Desain dan tulisan untuk tim kecil: identitas, buku, dan sesekali situs web. Dua proyek dalam satu waktu."
+          detailEn: "Research, writing, design, and small builds for people with a clear problem and a short timeline. Two projects at a time.",
+          detailId: "Riset, tulisan, desain, dan bangunan kecil untuk orang dengan masalah yang jelas dan tenggat pendek. Dua proyek dalam satu waktu."
         },
         {
           period: "2019 — 2022",
-          titleEn: "Senior designer",
-          titleId: "Desainer senior",
+          titleEn: "Lead maker",
+          titleId: "Pembuat utama",
           org: "Ruang Reka",
-          detailEn: "Led identity and editorial work for cultural clients. Built the studio's first proper archive.",
-          detailId: "Memimpin pekerjaan identitas dan editorial untuk klien budaya. Membangun arsip studio yang pertama."
+          detailEn: "Led cross-disciplinary projects for cultural and community clients. Built the studio's first proper archive.",
+          detailId: "Memimpin proyek lintas bidang untuk klien budaya dan komunitas. Membangun arsip studio yang pertama."
         },
         {
           period: "2017 — 2019",
-          titleEn: "Designer",
-          titleId: "Desainer",
+          titleEn: "Designer and researcher",
+          titleId: "Desainer dan peneliti",
           org: "Studio Tandus",
-          detailEn: "Packaging, books, and exhibition graphics. Learned to love a good proof.",
-          detailId: "Kemasan, buku, dan grafis pameran. Belajar mencintai bukti cetak yang baik."
+          detailEn: "Research, identities, publications, and exhibition graphics. Learned to love a good proof.",
+          detailId: "Riset, identitas, publikasi, dan grafis pameran. Belajar mencintai bukti cetak yang baik."
         },
         {
           period: "2016 — 2017",
-          titleEn: "Editorial intern",
-          titleId: "Magang editorial",
+          titleEn: "Editorial assistant",
+          titleId: "Asisten editorial",
           org: "Majalah Kertas",
           detailEn: "Fact-checking, layout, and the archive. Mostly the archive.",
           detailId: "Pemeriksaan fakta, tata letak, dan arsip. Kebanyakan arsip."

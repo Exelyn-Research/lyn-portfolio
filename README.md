@@ -18,6 +18,8 @@ The root page is the studio. Press **Customize** to edit; the preview updates as
 
 A shared link opens the **public view**: the portfolio without the template switcher, Customize button, Share button, or editor drawer. Add `&edit=1` to the same link to reopen the studio.
 
+The starter content is deliberately profession-agnostic. Replace it with your own, or use it as a shape for whatever you make.
+
 ## The ten templates
 
 | # | Template | Shape |
